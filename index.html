@@ -140,7 +140,11 @@ import {getDatabase,ref,onValue,set,remove,update,get} from "https://www.gstatic
 const fbApp=initializeApp({apiKey:"AIzaSyBTC5HQGLnxFWbYSBq8xfwXCS-E6bBV5CY",authDomain:"travel-planner-a1cef.firebaseapp.com",databaseURL:"https://travel-planner-a1cef-default-rtdb.firebaseio.com",projectId:"travel-planner-a1cef",storageBucket:"travel-planner-a1cef.firebasestorage.app",messagingSenderId:"314973765269",appId:"1:314973765269:web:ca50eaa54bb1b9f1cb259c"});
 const fdb=getDatabase(fbApp);
 // 새 버전은 'v2' 아래에만 저장. 예전 앱의 'travelData'는 읽기만 하고 건드리지 않음.
-const R=p=>ref(fdb,'v2/'+p);
+// 주소 뒤 ?u=이름 으로 들어오면 완전히 별도 공간(v2/s/이름)에 저장. 서로의 여행이 보이지 않음.
+const SPACE=(new URLSearchParams(location.search).get('u')||'').replace(/[^a-z0-9_-]/gi,'').slice(0,40);
+const BASE=SPACE?'v2/s/'+SPACE:'v2';
+const R=p=>ref(fdb,BASE+'/'+p);
+const K=k=>SPACE?k+'@'+SPACE:k;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -163,10 +167,10 @@ const TEMPLATE=[['할 일','여권 유효기간 확인'],['할 일','여행자�
 
 /* ── 상태 ── */
 let edit=null,sheetMode='',armed='',migrating=false;
-let metas={},metaReady=false,cur=(()=>{try{return sessionStorage.getItem('tp5-cur')||''}catch(e){return ''}})(),D=blank(),ready=false,online=false,unsub=null;
-let ui=Object.assign({tab:'home',day:'',cat:'',cg:'할 일',fs:'M'},store.get('tp5-ui')||{});
+let metas={},metaReady=false,cur=(()=>{try{return sessionStorage.getItem(K('tp5-cur'))||''}catch(e){return ''}})(),D=blank(),ready=false,online=false,unsub=null;
+let ui=Object.assign({tab:'home',day:'',cat:'',cg:'할 일',fs:'M'},store.get(K('tp5-ui'))||{});
 if(!['home','plan','book','place','check','money'].includes(ui.tab))ui.tab='home';
-const saveUI=()=>store.set('tp5-ui',ui);
+const saveUI=()=>store.set(K('tp5-ui'),ui);
 const FS={S:.8,M:.9,L:1};const applyFs=()=>document.documentElement.style.setProperty('--z',FS[ui.fs]||.9);applyFs();
 const fsRow=()=>`<div class="lbl" style="margin-top:18px">글자 크기</div><div class="fsz">${[['S','작게'],['M','보통'],['L','크게']].map(([k,l])=>`<button type="button" data-act="fs" data-v="${k}" aria-pressed="${(ui.fs||'M')===k}">${l}</button>`).join('')}</div>`;
 function blank(){const d={trip:normTrip({}),dayMemos:{}};LISTS.forEach(k=>d[k]=[]);return d}
@@ -369,18 +373,18 @@ const setSt=()=>{$('#st').textContent=online?'실시간 동기화 중':'오프�
 function onErr(e){const c=String(e&&(e.code||e.message)||'');toast(/PERMISSION_DENIED|permission/i.test(c)?'저장이 막혀 있어요: Firebase 규칙을 확인해 주세요':'저장하지 못했어요. 연결을 확인해 주세요')}
 function canEdit(){if(!cur||!metas[cur]){toast('먼저 여행을 만들어 주세요');return false}if(!ready){toast('아직 불러오는 중이에요');return false}return true}
 let sumT;
-function touch(){render();store.set('tp5-cache',{cur,D});clearTimeout(sumT);sumT=setTimeout(()=>{if(!cur||!metas[cur])return;
+function touch(){render();store.set(K('tp5-cache'),{cur,D});clearTimeout(sumT);sumT=setTimeout(()=>{if(!cur||!metas[cur])return;
  const s={spent:Math.round(D.expenses.reduce((a,e)=>a+toKRW(e),0)),places:D.places.length,items:D.items.length,flights:D.flights.length};
  const o=metas[cur].summary||{};if(JSON.stringify(o)!==JSON.stringify(s))set(R(`meta/${cur}/summary`),s).catch(onErr)},1500)}
 function put(coll,o){const c=D[coll],k=c.findIndex(x=>x.id===o.id);if(k>-1)c[k]=o;else c.push(o);const data=clean(o);delete data.id;set(R(`data/${cur}/${coll}/${safeKey(o.id)}`),data).catch(onErr);touch()}
 function del(coll,id){D[coll]=D[coll].filter(x=>x.id!==id);remove(R(`data/${cur}/${coll}/${safeKey(id)}`)).catch(onErr);touch()}
 function putTrip(){const m=clean(Object.assign({},metas[cur]||{},D.trip));metas[cur]=m;set(R('meta/'+cur),m).catch(onErr);touch()}
 
-function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';try{sessionStorage.setItem('tp5-cur',cur)}catch(e){}ready=false;ui.day='';
- const cache=store.get('tp5-cache');D=fromDb(null,metas[cur]);
+function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';try{sessionStorage.setItem(K('tp5-cur'),cur)}catch(e){}ready=false;ui.day='';
+ const cache=store.get(K('tp5-cache'));D=fromDb(null,metas[cur]);
  if(cur&&cache&&cache.cur===cur&&cache.D){const c=cache.D;LISTS.forEach(k=>D[k]=Array.isArray(c[k])?c[k]:[]);D.dayMemos=c.dayMemos||{};ready=true}
  if(!cur){render();return}
- unsub=onValue(R('data/'+cur),s=>{D=fromDb(s.val(),metas[cur]);ready=true;store.set('tp5-cache',{cur,D});render()},onErr);render()}
+ unsub=onValue(R('data/'+cur),s=>{D=fromDb(s.val(),metas[cur]);ready=true;store.set(K('tp5-cache'),{cur,D});render()},onErr);render()}
 function pickDefault(){const ids=Object.keys(metas);if(!ids.length)return '';const t=today();const L=ids.map(id=>Object.assign(normTrip(metas[id]),{id}));
  const now=L.filter(m=>m.start&&m.start<=t&&(!m.end||m.end>=t));if(now.length)return now[0].id;
  const up=L.filter(m=>!m.start||m.start>t).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));if(up.length)return up[0].id;
@@ -392,7 +396,7 @@ onValue(R('meta'),s=>{metas=s.val()||{};metaReady=true;
  if(cur&&!metas[cur])cur='';
  if(first||!cur){first=false;const want=cur&&metas[cur]?cur:pickDefault();if(want!==cur||!unsub)openTrip(want)}
  else{D.trip=normTrip(metas[cur]);render()}
- migrate();seed()},onErr);
+ if(!SPACE){migrate();seed()}},onErr);
 render();
 
 /* ── 예전 북유럽 여행(travelData) 한 번만 가져오기 ── */
@@ -401,11 +405,11 @@ async function migrate(){if(migrating)return;migrating=true;
   const old=(await get(ref(fdb,'travelData'))).val();
   if(!old){await set(R('migrated'),{at:Date.now(),found:false});return}
   const {meta,data}=convertLegacy(old);const id='legacy-'+(meta.start||'trip').replace(/[^0-9a-z-]/gi,'');
-  await update(ref(fdb,'v2'),{['meta/'+id]:meta,['data/'+id]:data,migrated:{at:Date.now(),found:true,id}});
+  await update(ref(fdb,BASE),{['meta/'+id]:meta,['data/'+id]:data,migrated:{at:Date.now(),found:true,id}});
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-12e';
+const APP_VER='2026-12-12f';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -416,7 +420,7 @@ async function seed(){if(seeding)return;seeding=true;
   if(metas[id]){await set(R('seeded/'+sid),Date.now());continue}
   const d=j.data||{};const cnt=k=>Object.keys(d[k]||{}).length;
   const m=Object.assign({},j.meta,{createdAt:Date.now(),summary:{spent:0,places:cnt('places'),items:cnt('items'),flights:cnt('flights')}});
-  await update(ref(fdb,'v2'),{['meta/'+id]:m,['data/'+id]:d,['seeded/'+sid]:Date.now()});
+  await update(ref(fdb,BASE),{['meta/'+id]:m,['data/'+id]:d,['seeded/'+sid]:Date.now()});
   metas[id]=m;ui.tab='home';openTrip(id);toast(`'${m.title}' 여행을 추가했어요`)}catch(e){}}}
 function convertLegacy(S){const mapBy=(list,fn)=>{const o={};asArr(list).forEach((x,i)=>{const r=fn(x,i);if(r)o[safeKey(x.id||('lg'+i))]=clean(r)});return o};
  const T=S.trips||{};const ex=asArr(S.expenses);
@@ -515,7 +519,7 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!edit)return;
   if(type==='trip'){D.trip=normTrip(Object.assign({},D.trip,m));closeSheet();putTrip();return toast('저장했어요')}
   const nid=uid();const upd={['meta/'+nid]:clean(Object.assign(m,{createdAt:Date.now()}))};
   if(fd.get('template'))TEMPLATE.forEach(([g,t],i)=>upd[`data/${nid}/checks/t${i}`]={text:t,group:g,done:false,at:i});
-  closeSheet();metas[nid]=upd['meta/'+nid];update(ref(fdb,'v2'),upd).catch(onErr);ui.tab='home';openTrip(nid);return toast('새 여행을 만들었어요')}
+  closeSheet();metas[nid]=upd['meta/'+nid];update(ref(fdb,BASE),upd).catch(onErr);ui.tab='home';openTrip(nid);return toast('새 여행을 만들었어요')}
  if(!canEdit())return;
  if(type==='daymemo'){const v=o.memo;D.dayMemos[ui.day]=v;(v?set(R(`data/${cur}/dayMemos/${ui.day}`),v):remove(R(`data/${cur}/dayMemos/${ui.day}`))).catch(onErr);closeSheet();touch();return}
  if(type==='item'&&o.kind!=='move'){const mv=(o.place||'').split(/\s*(?:→|->|=>)\s*/);if(mv.length===2&&mv[0]&&mv[1]){o.kind='move';o.from=mv[0];o.to=mv[1];o.mode=o.mode||'transit'}}
@@ -571,14 +575,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'settleall':if(!twice('settleall','한 번 더 누르면 미정산 지출을 모두 정산 완료로 바꿔요'))break;
    D.expenses.filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요');break;
   case 'deltrip':if(!twice('deltrip',`'${D.trip.title}'을(를) 정말 지울까요? 한 번 더 누르세요`))break;
-   {const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,'v2'),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')}break;
+   {const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,BASE),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')}break;
   case 'reload':location.reload();break;
   case 'fs':ui.fs=v;applyFs();saveUI();document.querySelectorAll('[data-act=fs]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
   case 'copy':copyText(b.dataset.c||'');break;
   case 'export':copyText(JSON.stringify({trip:D.trip,...Object.fromEntries(LISTS.map(k=>[k,D[k]])),dayMemos:D.dayMemos}));break;
   case 'import':{let x;try{x=JSON.parse($('#imp').value);if(!x||typeof x!=='object'||!x.trip)throw 0}catch(err){toast('백업 형식이 아니에요');break}
    const data={dayMemos:x.dayMemos||{}};LISTS.forEach(k=>{data[k]={};asArr(x[k]).forEach(o=>{const c=clean(o);const kk=safeKey(c.id||uid());delete c.id;data[k][kk]=c})});
-   D.trip=normTrip(Object.assign({},D.trip,x.trip));closeSheet();update(ref(fdb,'v2'),{['data/'+cur]:data,['meta/'+cur]:clean(D.trip)}).catch(onErr);toast('복원했어요');break}
+   D.trip=normTrip(Object.assign({},D.trip,x.trip));closeSheet();update(ref(fdb,BASE),{['data/'+cur]:data,['meta/'+cur]:clean(D.trip)}).catch(onErr);toast('복원했어요');break}
  }});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sheet').hidden)closeSheet();else $('#drawer').hidden=true});
 </script>
