@@ -88,8 +88,8 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .nq textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-height:110px;resize:vertical;margin-top:8px}
 .note{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.6}
 .fsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.fsz button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}.fsz button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
-.grp .opt{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}.grp .lbl+.opt{border-top:0;margin-top:8px;padding-top:0}
-.opt.off{opacity:.5}.chip.ok{background:var(--ok);color:#fff;align-self:center}
+.gopt{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}.grp .lbl+.gopt{border-top:0;margin-top:10px;padding-top:0}
+.gopt.off{opacity:.5}.grp .row{align-items:center}.chip.ok{background:var(--ok);color:#fff;align-self:center}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
 .route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
@@ -249,8 +249,8 @@ function hotelCard(h){const n=nights(h.inn,h.out);const fl=D.flights.find(f=>f.a
  <div class="row">${L(mPlace(me),'go','pin','지도')}${fl&&fl.to?L(mDir(res(fl.to),me,'transit'),'','route','공항 → 숙소'):''}${h.addr?`<button class="btn ghost" type="button" data-act="copy" data-c="${esc(h.addr)}">${I('copy')}주소 복사</button>`:''}${L(h.url,'ghost','link','예약 페이지')}${pdfBtn('hotel',h)}</div></div>`}
 
 function itemRes(i){if(i.kind==='move')return null;if(isUrl(i.q))return{n:i.title||i.place,q:i.q};return res(i.place||i.title,i.date)}
-function itemInner(i,extra){let body,btn='';const cn=cityName(i.cityId);
- const chips=`${i.status==='optional'?`<span class="chip opt">${esc(i.optLabel||'옵션')}</span> `:''}${cn?`<span class="chip">${esc(cn)}</span> `:''}`;
+function itemInner(i,extra,inGroup){let body,btn='';const cn=cityName(i.cityId);
+ const chips=`${i.status==='optional'&&(!inGroup||i.optLabel)?`<span class="chip opt">${esc(i.optLabel||'옵션')}</span> `:''}${cn?`<span class="chip">${esc(cn)}</span> `:''}`;
  if(i.kind==='move'){const a=res(i.from,i.date),b=res(i.to,i.date);
   body=`${chips}<span class="chip">${ML[i.mode]||'이동'}</span>${i.title?`<div class="t" style="margin-top:6px">${esc(i.title)}</div>`:''}<div class="route"><span>${esc(a?a.n:'출발지?')}</span>${I('arrow')}<span>${esc(b?b.n:'도착지?')}</span></div>`;
   if(a&&b)btn=L(mDir(a,b,i.mode),'go','route','구글맵 길찾기');
@@ -266,7 +266,7 @@ function units(its){const out=[],seen=new Set();its.forEach(i=>{if(seen.has(i.id
  if(g.length>1&&g.some(x=>x.status==='optional')){g.forEach(x=>seen.add(x.id));out.push(g)}else{seen.add(i.id);out.push([i])}});return out}
 const chosenOf=g=>g.length===1?g[0]:g.find(x=>x.status!=='optional')||null;
 function groupCard(g){const N=['둘','셋','넷','다섯','여섯'];const ch=chosenOf(g);
- return `<div class="it"><div class="tm">${esc(g[0].time)}</div><div class="card grp"><div class="lbl">${ch?'결정됨 · 후보 '+g.length+'개':(N[g.length-2]||g.length+'개')+' 중 하나'}</div>${g.map(i=>`<div class="opt${ch?(i===ch?' on':' off'):''}">${itemInner(i,i===ch?'<span class="chip ok">✓ 결정</span>':`<button class="btn ghost" type="button" data-act="choose" data-id="${esc(i.id)}">이걸로 결정</button>`)}</div>`).join('')}</div></div>`}
+ return `<div class="it"><div class="tm">${esc(g[0].time)}</div><div class="card grp"><div class="lbl">${ch?'결정됨 · 후보 '+g.length+'개':(N[g.length-2]||g.length+'개')+' 중 하나'}</div>${g.map(i=>`<div class="gopt${ch?(i===ch?' on':' off'):''}">${itemInner(i,i===ch?'<span class="chip ok">✓ 결정</span>':`<button class="btn ghost" type="button" data-act="choose" data-id="${esc(i.id)}">이걸로 결정</button>`,true)}</div>`).join('')}</div></div>`}
 const itemTitle=i=>{if(i.kind==='move'){const a=res(i.from,i.date),b=res(i.to,i.date);return i.title||`${a?a.n:'?'} → ${b?b.n:'?'}`}return i.title||i.place||''};
 
 /* ── 정산 ── */
@@ -431,7 +431,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-12j';
+const APP_VER='2026-12-12k';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
