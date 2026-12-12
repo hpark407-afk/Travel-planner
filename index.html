@@ -202,11 +202,16 @@ function days(){const s=new Set();const t=D.trip;if(t.start&&t.end&&t.start<=t.e
 const sorted=()=>[...D.items].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'').localeCompare(b.time||''));
 function hotelOn(d){const H=D.hotels;return H.find(h=>h.inn<=d&&d<h.out)||H.find(h=>h.out===d)||H.find(h=>h.inn===d)||null}
 const hq=h=>h.mapUrl||h.q||h.name;
+// 구글맵이 내 주변이 아니라 여행지에서 찾도록, 이름만 있는 검색어에 그날 도시(없으면 여행 지역)를 붙임
+function ctx(date){const d=date&&date!=='none'?date:'';const h=d?hotelOn(d):null;if(h&&h.city)return h.city;
+ const c=d&&D.trip.cities.find(x=>x.from&&x.to&&x.from<=d&&d<=x.to);if(c&&c.city)return c.city;
+ return D.trip.area||(D.trip.cities[0]||{}).city||''}
+const withCtx=(q,date)=>{if(!q||isUrl(q))return q;const c=ctx(date);return c&&!q.includes(c)?q+' '+c:q};
 function res(label,date){const t=String(label||'').trim();if(!t)return null;
- if(/^(숙소|호텔)$/.test(t)){const h=(date&&hotelOn(date))||D.hotels[0];if(h)return{n:h.name,q:hq(h)}}
- const h=D.hotels.find(x=>x.name===t);if(h)return{n:h.name,q:hq(h)};
- const p=D.places.find(x=>x.name===t);if(p&&(p.q||!p.url))return{n:p.name,q:p.q||p.name};
- return{n:t,q:t}}
+ if(/^(숙소|호텔)$/.test(t)){const h=(date&&hotelOn(date))||D.hotels[0];if(h)return{n:h.name,q:h.mapUrl||h.q||withCtx(h.name,date)}}
+ const h=D.hotels.find(x=>x.name===t);if(h)return{n:h.name,q:h.mapUrl||h.q||withCtx(h.name,date)};
+ const p=D.places.find(x=>x.name===t);if(p&&(p.q||!p.url))return{n:p.name,q:p.q&&p.q!==p.name?p.q:withCtx(p.name,date)};
+ return{n:t,q:withCtx(t,date)}}
 const G='https://www.google.com/maps/';
 const isUrl=s=>/^https?:\/\//i.test(s||'');
 const dq=r=>isUrl(r.q)?r.n:r.q;
@@ -410,7 +415,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-12g';
+const APP_VER='2026-12-12h';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -468,8 +473,8 @@ function schema(type){const M=D.trip.members,rk=Object.keys(D.trip.rates);
  item:[['date','날짜','day'],['time','시간','time'],['kind','종류','seg',[['place','장소 방문'],['move','이동 A → B']]],['title','제목 (선택)'],['place','장소 (이동이면 "A → B"로 써도 돼요)','loc'],['q','구글맵 링크 (선택)'],['from','출발지','loc'],['to','도착지','loc'],['mode','이동 수단','seg',MODES],['status','확정 여부','seg',[['confirmed','확정'],['optional','옵션·미정']]],['refUrl','참고 링크 (선택)'],['pdf','PDF 첨부','pdf'],['memo','메모','area']],
  check:[['text','내용'],['group','분류','seg',GROUPS.map(g=>[g,g])],['cat','소분류 (선택)','text','예: 서류, 의류'],['who','담당','sel',[['','정하지 않음'],...M.map(m=>[m,m])]],['due','기한','date'],['link','관련 링크'],['memo','메모','area']],
  expense:[['title','내용','text','예: 야시장 저녁'],['amount','금액','num'],['cur','통화','seg',curs],['payer','결제한 사람','seg',M.map(m=>[m,m])],['split','나눌 사람','multi',M],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','날짜','date'],['settled','정산 완료','bool'],['memo','메모','area']],
- trip:[['title','여행 이름'],['start','시작일','date'],['end','종료일','date'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','주로 쓰는 현지 통화','text','예: TWD, JPY, EUR'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44, DKK 201']],
- newtrip:[['title','여행 이름','text','예: 가오슝 3박 4일'],['start','시작일','date'],['end','종료일','date'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','현지 통화','text','예: TWD'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44'],['template','기본 체크리스트 넣기 (여권, eSIM, 보험 등)','bool']],
+ trip:[['title','여행 이름'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','주로 쓰는 현지 통화','text','예: TWD, JPY, EUR'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44, DKK 201']],
+ newtrip:[['title','여행 이름','text','예: 가오슝 3박 4일'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','현지 통화','text','예: TWD'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44'],['template','기본 체크리스트 넣기 (여권, eSIM, 보험 등)','bool']],
  daymemo:[['memo','이날 메모','area']]
  })[type]}
 function field([k,l,t,x],v){const a=`name="${k}" id="f-${k}"`;let i;
@@ -512,7 +517,7 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!edit)return;
  for(const[k,v]of fd)if(k!=='split')o[k]=String(v).trim();delete o.paste;
  const{type,id}=edit;
  if(type==='newtrip'||type==='trip'){if(o.start&&o.end&&o.end<o.start)return toast('종료일이 시작일보다 빨라요');
-  const m={title:o.title||'새 여행',start:o.start,end:o.end,members:o.members.split(/[,，]/).map(x=>x.trim()).filter(Boolean),cur:o.cur.toUpperCase(),rates:parseRates(o.rates)};
+  const m={title:o.title||'새 여행',start:o.start,end:o.end,area:o.area||'',members:o.members.split(/[,，]/).map(x=>x.trim()).filter(Boolean),cur:o.cur.toUpperCase(),rates:parseRates(o.rates)};
   if(m.cur&&m.cur!=='KRW'&&!m.rates[m.cur]&&DEF_RATES[m.cur])m.rates[m.cur]=DEF_RATES[m.cur];
   if(type==='trip'){D.trip=normTrip(Object.assign({},D.trip,m));closeSheet();putTrip();return toast('저장했어요')}
   const nid=uid();const upd={['meta/'+nid]:clean(Object.assign(m,{createdAt:Date.now()}))};
