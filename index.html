@@ -374,7 +374,7 @@ onValue(R('meta'),s=>{metas=s.val()||{};metaReady=true;
  if(cur&&!metas[cur])cur='';
  if(first||!cur){first=false;const want=cur&&metas[cur]?cur:pickDefault();if(want!==cur||!unsub)openTrip(want)}
  else{D.trip=normTrip(metas[cur]);render()}
- migrate()},onErr);
+ migrate();seed()},onErr);
 render();
 
 /* ── 예전 북유럽 여행(travelData) 한 번만 가져오기 ── */
@@ -386,6 +386,16 @@ async function migrate(){if(migrating)return;migrating=true;
   await update(ref(fdb,'v2'),{['meta/'+id]:meta,['data/'+id]:data,migrated:{at:Date.now(),found:true,id}});
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
+/* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
+const SEEDS=['kaohsiung-2026-12'];let seeding=false;
+async function seed(){if(seeding)return;seeding=true;
+ for(const sid of SEEDS){try{const f=await get(R('seeded/'+sid));if(f.exists())continue;
+  const r=await fetch('seeds/'+sid+'.json',{cache:'no-store'});if(!r.ok)continue;const j=await r.json();const id=safeKey(j.id||sid);
+  if(metas[id]){await set(R('seeded/'+sid),Date.now());continue}
+  const d=j.data||{};const cnt=k=>Object.keys(d[k]||{}).length;
+  const m=Object.assign({},j.meta,{createdAt:Date.now(),summary:{spent:0,places:cnt('places'),items:cnt('items'),flights:cnt('flights')}});
+  await update(ref(fdb,'v2'),{['meta/'+id]:m,['data/'+id]:d,['seeded/'+sid]:Date.now()});
+  metas[id]=m;ui.tab='home';openTrip(id);toast(`'${m.title}' 여행을 추가했어요`)}catch(e){}}}
 function convertLegacy(S){const mapBy=(list,fn)=>{const o={};asArr(list).forEach((x,i)=>{const r=fn(x,i);if(r)o[safeKey(x.id||('lg'+i))]=clean(r)});return o};
  const T=S.trips||{};const ex=asArr(S.expenses);
  const members=[...new Set(ex.map(e=>(e.payer||'').trim()).filter(Boolean))];

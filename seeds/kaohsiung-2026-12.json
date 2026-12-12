@@ -1,0 +1,277 @@
+{
+ "id": "kaohsiung-2026-12",
+ "meta": {
+  "title": "가오슝·타이난 가족여행",
+  "start": "2026-12-23",
+  "end": "2026-12-27",
+  "members": [],
+  "cur": "TWD",
+  "rates": {
+   "TWD": 44
+  },
+  "cities": [
+   {
+    "id": "khh",
+    "city": "가오슝",
+    "country": "대만",
+    "from": "2026-12-23",
+    "to": "2026-12-25"
+   },
+   {
+    "id": "tnn",
+    "city": "타이난",
+    "country": "대만",
+    "from": "2026-12-25",
+    "to": "2026-12-27"
+   }
+  ],
+  "createdAt": 0
+ },
+ "data": {
+  "flights": {
+   "br145": {
+    "airline": "에바항공",
+    "code": "BR145",
+    "from": "인천공항",
+    "to": "가오슝 공항",
+    "date": "2026-12-23",
+    "time": "11:45",
+    "arrDate": "2026-12-23",
+    "arrTime": "13:55",
+    "booking": "",
+    "memo": "직항 3시간 10분 · 인천 제1터미널 → 가오슝 국제선\n공항 → 시내: MRT 추천. 국제선 6번 출입구로 공항역(R4) → 레드라인 북행으로 미려도역(R10)·가오슝역(R11)까지 환승 없이 가요.\n짐이 많으면 택시. 가족 4명과 캐리어가 한 차에 들어가는지 승차 전에 확인.",
+    "at": 1
+   },
+   "br172": {
+    "airline": "에바항공",
+    "code": "BR172",
+    "from": "가오슝 공항",
+    "to": "인천공항",
+    "date": "2026-12-27",
+    "time": "15:45",
+    "arrDate": "2026-12-27",
+    "arrTime": "19:40",
+    "booking": "",
+    "memo": "직항 2시간 55분 · 가오슝 국제선 → 인천 제1터미널",
+    "at": 2
+   }
+  },
+  "hotels": {
+   "fullon": {
+    "name": "Fullon Poshtel Kaohsiung",
+    "city": "가오슝",
+    "mapUrl": "Fullon Poshtel Kaohsiung",
+    "addr": "福容徠旅高雄 · 高雄市前金區永恆街3號",
+    "inn": "2026-12-23",
+    "inTime": "16:00",
+    "out": "2026-12-25",
+    "outTime": "11:00",
+    "memo": "공항에서 MRT 레드라인 → 미려도역에서 오렌지라인 환승 → 첸진역(O4) 4번 출구에서 도보 약 2분",
+    "at": 1
+   },
+   "fushin": {
+    "name": "푸신 호텔 타이난",
+    "city": "타이난",
+    "mapUrl": "台南富信大飯店",
+    "addr": "台南富信大飯店 · 台南市北區成功路336號",
+    "inn": "2026-12-25",
+    "inTime": "15:00",
+    "out": "2026-12-27",
+    "outTime": "12:00",
+    "memo": "타이난 TRA역에서 도보 약 20분. 짐이 많으면 택시나 호텔의 예약제 역 셔틀 이용",
+    "at": 2
+   }
+  },
+  "places": {
+   "icn": {
+    "name": "인천공항",
+    "q": "Incheon International Airport Terminal 1",
+    "cat": "교통",
+    "memo": "제1터미널",
+    "at": 1
+   },
+   "khh": {
+    "name": "가오슝 공항",
+    "q": "Kaohsiung International Airport",
+    "cat": "교통",
+    "memo": "국제선 · MRT 공항역(R4)",
+    "at": 2
+   },
+   "r10": {
+    "name": "미려도역",
+    "q": "Formosa Boulevard Station",
+    "cat": "교통",
+    "memo": "MRT 레드·오렌지라인 환승역 (R10/O5)",
+    "at": 3
+   },
+   "o4": {
+    "name": "첸진역",
+    "q": "Cianjin Station Kaohsiung MRT",
+    "cat": "교통",
+    "memo": "오렌지라인 O4 · 4번 출구에서 숙소 도보 2분",
+    "at": 4
+   },
+   "tnn": {
+    "name": "타이난역",
+    "q": "Tainan Railway Station",
+    "cat": "교통",
+    "memo": "TRA · 숙소까지 도보 약 20분",
+    "at": 5
+   }
+  },
+  "items": {
+   "a2": {
+    "date": "2026-12-23",
+    "time": "14:30",
+    "kind": "move",
+    "title": "",
+    "place": "",
+    "from": "가오슝 공항",
+    "to": "Fullon Poshtel Kaohsiung",
+    "mode": "transit",
+    "memo": "MRT 레드라인 → 미려도역 환승 → 오렌지라인 첸진역(O4)",
+    "status": "confirmed",
+    "at": 2
+   },
+   "a3": {
+    "date": "2026-12-23",
+    "time": "16:00",
+    "kind": "place",
+    "title": "체크인",
+    "place": "Fullon Poshtel Kaohsiung",
+    "from": "",
+    "to": "",
+    "mode": "transit",
+    "memo": "",
+    "status": "confirmed",
+    "at": 3
+   },
+   "b1": {
+    "date": "2026-12-25",
+    "time": "11:00",
+    "kind": "move",
+    "title": "체크아웃 후 타이난으로",
+    "place": "",
+    "from": "Fullon Poshtel Kaohsiung",
+    "to": "푸신 호텔 타이난",
+    "mode": "transit",
+    "memo": "",
+    "status": "confirmed",
+    "at": 4
+   },
+   "b2": {
+    "date": "2026-12-25",
+    "time": "15:00",
+    "kind": "place",
+    "title": "체크인",
+    "place": "푸신 호텔 타이난",
+    "from": "",
+    "to": "",
+    "mode": "transit",
+    "memo": "",
+    "status": "confirmed",
+    "at": 5
+   },
+   "c1": {
+    "date": "2026-12-27",
+    "time": "12:00",
+    "kind": "place",
+    "title": "체크아웃",
+    "place": "푸신 호텔 타이난",
+    "from": "",
+    "to": "",
+    "mode": "transit",
+    "memo": "",
+    "status": "confirmed",
+    "at": 6
+   },
+   "c2": {
+    "date": "2026-12-27",
+    "time": "12:30",
+    "kind": "move",
+    "title": "타이난 → 가오슝 공항",
+    "place": "",
+    "from": "푸신 호텔 타이난",
+    "to": "가오슝 공항",
+    "mode": "transit",
+    "memo": "15:45 BR172 · 국제선이라 2시간 전 도착 권장",
+    "status": "confirmed",
+    "at": 7
+   }
+  },
+  "checks": {
+   "t0": {
+    "text": "여권 유효기간 확인",
+    "group": "할 일",
+    "done": false,
+    "at": 0
+   },
+   "t1": {
+    "text": "여행자보험 가입",
+    "group": "할 일",
+    "done": false,
+    "at": 1
+   },
+   "t2": {
+    "text": "eSIM·유심 준비",
+    "group": "할 일",
+    "done": false,
+    "at": 2
+   },
+   "t3": {
+    "text": "환전·트래블카드 충전",
+    "group": "할 일",
+    "done": false,
+    "at": 3
+   },
+   "t4": {
+    "text": "숙소 예약 확인",
+    "group": "할 일",
+    "done": false,
+    "at": 4
+   },
+   "t5": {
+    "text": "온라인 체크인",
+    "group": "할 일",
+    "done": false,
+    "at": 5
+   },
+   "t6": {
+    "text": "대만 입국신고서 온라인 작성",
+    "group": "할 일",
+    "done": false,
+    "at": 6
+   },
+   "t7": {
+    "text": "여권",
+    "group": "준비물",
+    "done": false,
+    "at": 7
+   },
+   "t8": {
+    "text": "충전기·보조배터리",
+    "group": "준비물",
+    "done": false,
+    "at": 8
+   },
+   "t9": {
+    "text": "상비약",
+    "group": "준비물",
+    "done": false,
+    "at": 9
+   },
+   "t10": {
+    "text": "세면도구",
+    "group": "준비물",
+    "done": false,
+    "at": 10
+   },
+   "t11": {
+    "text": "옷·잠옷",
+    "group": "준비물",
+    "done": false,
+    "at": 11
+   }
+  }
+ }
+}
