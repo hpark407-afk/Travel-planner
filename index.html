@@ -84,7 +84,9 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;max-width:520px;margin:auto;background:var(--acc);color:#fff;border:0;border-radius:16px;min-height:54px;font-size:17px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 :root{--z:.9}
 header,main,nav>div,.dpanel>*{zoom:var(--z)}
-.qa-r input{font-size:calc(17px / var(--z))!important}
+.qa-r input,.nq textarea{font-size:calc(17px / var(--z))!important}
+.nq textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-height:110px;resize:vertical;margin-top:8px}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.6}
 .fsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.fsz button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}.fsz button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
 .route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
@@ -107,7 +109,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 @media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:28px}}
 
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav>div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+nav>div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 nav button{background:none;border:0;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:650;color:var(--sub);cursor:pointer;padding:0}
 nav button[aria-current=true]{color:var(--acc)}nav .i{width:26px;height:26px}
 .sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
@@ -161,7 +163,7 @@ const ML=Object.fromEntries(MODES);
 const CATS=['관광','식당','카페','쇼핑','교통','참고','기타'];
 const XCATS=['식사','교통','숙소','관광','쇼핑','기타'];
 const GROUPS=['할 일','준비물'];
-const COLL={flight:'flights',hotel:'hotels',place:'places',item:'items',check:'checks',expense:'expenses'};
+const COLL={flight:'flights',hotel:'hotels',place:'places',item:'items',check:'checks',expense:'expenses',note:'notes'};
 const LISTS=Object.values(COLL);
 const DEF_RATES={USD:1380,EUR:1500,JPY:9.5,GBP:1750,CNY:190,THB:38,VND:0.057,AUD:900,CAD:1020,CHF:1550,SGD:1030,HKD:177,TWD:44,DKK:201,NOK:130,SEK:133};
 const TEMPLATE=[['할 일','여권 유효기간 확인'],['할 일','여행자보험 가입'],['할 일','eSIM·유심 준비'],['할 일','환전·트래블카드 충전'],['할 일','숙소 예약 확인'],['할 일','온라인 체크인'],['준비물','여권'],['준비물','충전기·보조배터리'],['준비물','멀티 어댑터'],['준비물','상비약'],['준비물','세면도구'],['준비물','옷·잠옷']];
@@ -170,7 +172,7 @@ const TEMPLATE=[['할 일','여권 유효기간 확인'],['할 일','여행자�
 let edit=null,sheetMode='',armed='',migrating=false;
 let metas={},metaReady=false,cur=(()=>{try{return sessionStorage.getItem('tp5-cur')||''}catch(e){return ''}})(),D=blank(),ready=false,online=false,unsub=null;
 let ui=Object.assign({tab:'home',day:'',cat:'',cg:'할 일',fs:'M'},store.get('tp5-ui')||{});
-if(!['home','plan','book','place','check','money'].includes(ui.tab))ui.tab='home';
+if(!['home','plan','book','place','check','money','memo'].includes(ui.tab))ui.tab='home';
 const saveUI=()=>store.set('tp5-ui',ui);
 const FS={S:.8,M:.9,L:1};const applyFs=()=>document.documentElement.style.setProperty('--z',FS[ui.fs]||.9);applyFs();
 const fsRow=()=>`<div class="lbl" style="margin-top:18px">글자 크기</div><div class="fsz">${[['S','작게'],['M','보통'],['L','크게']].map(([k,l])=>`<button type="button" data-act="fs" data-v="${k}" aria-pressed="${(ui.fs||'M')===k}">${l}</button>`).join('')}</div>`;
@@ -355,7 +357,11 @@ function tripsSheet(){const t=today();const L=Object.entries(metas).map(([id,m])
  return `<div class="dhead"><h3>여행 목록</h3><button class="ed" type="button" data-act="dclose" aria-label="닫기" style="margin:0"><svg viewBox="0 0 24 24" class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="row" style="margin-top:6px"><button class="btn go wide" type="button" data-act="newtrip">${I('plus')}새 여행 만들기</button></div>${up.length?`<div class="lbl" style="margin-top:14px">다가오는 여행</div>${up.map(card).join('')}`:''}${pa.length?`<div class="lbl" style="margin-top:18px">지난 여행</div>${pa.map(card).join('')}`:''}${!L.length?'<div class="empty">아직 여행이 없어요</div>':''}${fsRow()}
 `}
 
-const TABS=[['home','홈','home'],['plan','일정','cal'],['book','예약','plane'],['place','장소','pin'],['check','체크','check'],['money','정산','wallet']];
+function renderNotes(){const L=[...D.notes].sort((a,b)=>(b.at||0)-(a.at||0));
+ const when=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}.${d.getDate()} ${hm(d)}`};
+ return `<h2>메모</h2><form id="na" class="card nq"><label class="lbl" for="ni">아무거나 적어 두세요</label><textarea id="ni" placeholder="예: 공항 환전소는 입국장 나와서 오른쪽"></textarea><div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn acc" type="submit">${I('plus')}메모 저장</button></div></form>
+ ${L.length?L.map(n=>`<div class="card"><div class="top"><div class="lbl">${when(n.at)}</div>${edBtn('note',n.id)}</div><div class="note">${esc(n.text)}</div></div>`).join(''):'<div class="empty">아직 메모가 없어요</div>'}`}
+const TABS=[['home','홈','home'],['plan','일정','cal'],['book','예약','plane'],['place','장소','pin'],['check','체크','check'],['money','정산','wallet'],['memo','메모','note']];
 function render(){
  const tr=D.trip,has=!!cur&&!!metas[cur];$('#ttl').textContent=has?tr.title||'여행':'여행 플래너';
  const n=nights(tr.start,tr.end);$('#dates').textContent=has?(tr.start&&tr.end?`${fmtD(tr.start)} – ${fmtD(tr.end)} · ${n}박 ${n+1}일${tr.start.slice(0,4)!==String(new Date().getFullYear())?` · ${tr.start.slice(0,4)}`:''}`:'설정에서 여행 날짜를 정해 주세요'):'';
@@ -366,7 +372,7 @@ function render(){
  $('#locs').innerHTML=[...new Set(['숙소',...D.hotels.map(h=>h.name),...D.places.filter(p=>p.q||!p.url).map(p=>p.name)].filter(Boolean))].map(x=>`<option value="${esc(x)}"></option>`).join('');
  const ae=document.activeElement,fid=ae&&ae.id&&$('#view').contains(ae)?ae.id:'',fv=fid?ae.value:'';
  const v=ui.tab;
- $('#view').innerHTML=!has?noTrip():!ready?'<div class="card empty" style="margin-top:20px">불러오는 중…</div>':v==='plan'?renderPlan():v==='book'?renderBook():v==='place'?renderPlaces():v==='check'?renderCheck():v==='money'?renderMoney():renderHome();
+ $('#view').innerHTML=!has?noTrip():!ready?'<div class="card empty" style="margin-top:20px">불러오는 중…</div>':v==='plan'?renderPlan():v==='book'?renderBook():v==='place'?renderPlaces():v==='check'?renderCheck():v==='money'?renderMoney():v==='memo'?renderNotes():renderHome();
  if(fid){const e=document.getElementById(fid);if(e){e.value=fv;e.focus()}}
  if(v==='plan'){const c=document.querySelector('.days [aria-current=true]'),s=$('#days');if(c&&s)s.scrollLeft=c.offsetLeft-s.offsetLeft-(s.clientWidth-c.clientWidth)/2}
  if(!$('#drawer').hidden)$('#dw').innerHTML=tripsSheet();
@@ -415,7 +421,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-12h';
+const APP_VER='2026-12-12i';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -475,7 +481,8 @@ function schema(type){const M=D.trip.members,rk=Object.keys(D.trip.rates);
  expense:[['title','내용','text','예: 야시장 저녁'],['amount','금액','num'],['cur','통화','seg',curs],['payer','결제한 사람','seg',M.map(m=>[m,m])],['split','나눌 사람','multi',M],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','날짜','date'],['settled','정산 완료','bool'],['memo','메모','area']],
  trip:[['title','여행 이름'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','주로 쓰는 현지 통화','text','예: TWD, JPY, EUR'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44, DKK 201']],
  newtrip:[['title','여행 이름','text','예: 가오슝 3박 4일'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','현지 통화','text','예: TWD'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44'],['template','기본 체크리스트 넣기 (여권, eSIM, 보험 등)','bool']],
- daymemo:[['memo','이날 메모','area']]
+ daymemo:[['memo','이날 메모','area']],
+ note:[['text','메모','area']]
  })[type]}
 function field([k,l,t,x],v){const a=`name="${k}" id="f-${k}"`;let i;
  if(t==='area'||t==='area1')i=`<textarea ${a} rows="${t==='area1'?2:4}"${x?` placeholder="${esc(x)}"`:''}>${esc(v)}</textarea>`;
@@ -496,7 +503,7 @@ function showSheet(h){$('#sf').innerHTML=h;$('#sheet').hidden=false;$('#sf').scr
 function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetMode='form';
  let obj=type==='trip'?D.trip:type==='daymemo'?{memo:D.dayMemos[ui.day]||''}:type==='newtrip'?Object.assign({},preset):id?D[COLL[type]].find(x=>x.id===id):Object.assign({},preset||{});if(!obj)return;
  edit={type,id,obj};
- const nm={flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',daymemo:fmtD(ui.day)+' 메모'}[type];
+ const nm={flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',note:'메모',daymemo:fmtD(ui.day)+' 메모'}[type];
  const val=f=>f[0]==='rates'?ratesText(obj.rates):obj[f[0]]??'';
  let h=`<div class="shead"><h3>${nm}${['trip','newtrip','daymemo'].includes(type)?'':id?' 수정':' 추가'}</h3><div class="sbtn">${id?`<button class="ed rm" type="button" data-act="del" aria-label="삭제">${I('trash')}</button>`:''}<button class="ed" type="button" data-act="close" aria-label="닫기">${I('x')}</button><button class="btn go sm" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div></div>`+schema(type).map(f=>field(f,val(f))).join('');
  if(type==='place')h+=`<div class="row" style="margin-top:0"><a class="btn ghost" id="peek" target="_blank" rel="noopener" href="${esc(mPlace({q:obj.q||obj.name||'',n:obj.name||''}))}">${I('search')}구글맵에서 확인</a></div>`;
@@ -541,6 +548,7 @@ function quickItem(s,d){s=s.trim();if(!s)return false;const date=d==='none'?'':d
  if(p.length>1)for(let k=0;k<p.length-1;k++)put('items',{id:uid(),date,time,kind:'move',title:'',place:'',from:p[k],to:p[k+1],mode:'transit',memo:'',at:Date.now()});
  else put('items',{id:uid(),date,time,kind:'place',title:'',place:p[0],from:'',to:'',mode:'transit',memo:'',at:Date.now()});
  return true}
+document.addEventListener('submit',e=>{if(e.target.id!=='na')return;e.preventDefault();if(!canEdit())return;const t=$('#ni');const v=t.value.trim();if(!v)return;t.value='';put('notes',{id:uid(),text:v,at:Date.now()});toast('메모를 저장했어요')});
 document.addEventListener('submit',e=>{const id=e.target.id;if(!['qa','pa','ca'].includes(id))return;e.preventDefault();if(!canEdit())return;
  const inp=e.target.querySelector('input'),v=inp.value.trim();if(!v)return;inp.value='';
  if(id==='qa'){if(quickItem(v,ui.day))toast('추가했어요')}
@@ -578,7 +586,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'cno':$('#cfm').hidden=true;askCb=null;break;
   case 'cyes':{const f=askCb;$('#cfm').hidden=true;askCb=null;if(f)f();break}
   case 'del':{const{type,id:did}=edit;ask('정말 삭제할까요?',()=>{closeSheet();del(COLL[type],did);toast('삭제했어요')});break}
-  case 'delx':{if(!canEdit())break;const o=D[COLL[v]].find(x=>x.id===id);if(!o)break;const nm=o.title||o.name||o.text||o.code||'';ask(`${nm?`'${nm}'을(를) `:''}정말 삭제할까요?`,()=>{del(COLL[v],id);toast('삭제했어요')});break}
+  case 'delx':{if(!canEdit())break;const o=D[COLL[v]].find(x=>x.id===id);if(!o)break;const nm=String(o.title||o.name||o.text||o.code||'').split('\n')[0].slice(0,20);ask(`${nm?`'${nm}'을(를) `:''}정말 삭제할까요?`,()=>{del(COLL[v],id);toast('삭제했어요')});break}
   case 'settleall':ask('미정산 지출을 모두 정산 완료로 바꿀까요?',()=>{D.expenses.filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요')},'바꾸기');break;
   case 'deltrip':ask(`'${D.trip.title}' 여행 전체를 정말 삭제할까요? 일정·예약·정산 기록이 모두 지워져요.`,()=>{const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,'v2'),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')});break;
   case 'reload':location.reload();break;
