@@ -21,9 +21,14 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit;letter-s
 header{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 34px}
 .hw{max-width:720px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center}
 .hb{grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:space-between}
-#st{font-size:15px;font-weight:500;opacity:.88}
+#st{font-size:14px;font-weight:500;opacity:.8;margin-top:4px}
+.menu{background:#fff;color:var(--sea);border:0;border-radius:14px;min-height:46px;padding:0 16px 0 12px;display:flex;gap:8px;align-items:center;font-size:17px;font-weight:750;cursor:pointer}
+.menu .i{width:24px;height:24px}
+.drawer{position:fixed;inset:0;z-index:12}.drawer[hidden]{display:none}
+.dpanel{position:absolute;top:0;bottom:0;left:0;width:min(88vw,380px);background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));box-shadow:8px 0 30px rgba(0,0,0,.25);animation:slidein .22s ease-out}
+@keyframes slidein{from{transform:translateX(-100%)}}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.dhead h3{font-size:24px;font-weight:800;margin:0}
 .gear{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;display:flex;gap:6px;align-items:center;font-size:16px;font-weight:650;cursor:pointer}
-#tsw{background:none;border:0;color:#fff;text-align:left;padding:0;cursor:pointer;display:block;width:100%}
 h1{font-size:32px;line-height:1.15;margin:4px 0 6px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h1 small{font-size:14px;font-weight:650;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;letter-spacing:0;white-space:nowrap}
 #dates{font-size:17px;font-weight:500;opacity:.9}
@@ -108,14 +113,15 @@ nav button[aria-current=true]{color:var(--acc)}nav .i{width:26px;height:26px}
 </head>
 <body>
 <header><div class="hw">
-<div class="hb"><span id="st">연결 중…</span><button class="gear" data-act="settings" type="button"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>설정</button></div>
-<button id="tsw" type="button" data-act="trips"><h1><span id="ttl">여행 플래너</span><small>여행 목록 ▾</small></h1><div id="dates"></div></button>
+<div class="hb"><button class="menu" data-act="trips" type="button"><svg viewBox="0 0 24 24" class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg>여행 목록</button><button class="gear" data-act="settings" type="button"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>설정</button></div>
+<div><h1 id="ttl">여행 플래너</h1><div id="dates"></div><div id="st">연결 중…</div></div>
 <div class="dday" id="dday" hidden></div>
 </div></header>
 <main id="view"><div class="card empty" style="margin-top:20px">불러오는 중…</div></main>
 <datalist id="locs"></datalist>
 <nav><div id="tabs"></div></nav>
 <div class="sheet" id="sheet" hidden><div class="scrim" data-act="close"></div><form class="panel" id="sf" novalidate></form></div>
+<div class="drawer" id="drawer" hidden><div class="scrim" data-act="dclose"></div><aside class="dpanel" id="dw" aria-label="여행 목록"></aside></div>
 <div id="toast" role="status"></div>
 
 <script type="module">
@@ -147,7 +153,7 @@ const TEMPLATE=[['할 일','여권 유효기간 확인'],['할 일','여행자�
 
 /* ── 상태 ── */
 let edit=null,sheetMode='',armed='',migrating=false;
-let metas={},metaReady=false,cur=store.get('tp5-cur')||'',D=blank(),ready=false,online=false,unsub=null;
+let metas={},metaReady=false,cur=(()=>{try{return sessionStorage.getItem('tp5-cur')||''}catch(e){return ''}})(),D=blank(),ready=false,online=false,unsub=null;
 let ui=Object.assign({tab:'home',day:'',cat:'',cg:'할 일'},store.get('tp5-ui')||{});
 if(!['home','plan','book','place','check','money'].includes(ui.tab))ui.tab='home';
 const saveUI=()=>store.set('tp5-ui',ui);
@@ -318,8 +324,8 @@ function tripsSheet(){const t=today();const L=Object.entries(metas).map(([id,m])
  const up=L.filter(m=>!m.end||m.end>=t).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9')),pa=L.filter(m=>m.end&&m.end<t).sort((a,b)=>b.end.localeCompare(a.end));
  const card=m=>{const s=m.summary||{},n=nights(m.start,m.end);let tag='';if(m.start&&m.start>t)tag=`D-${Math.round((pd(m.start)-pd(t))/864e5)}`;else if(m.end&&m.end>=t)tag='여행 중';
   return `<button class="card trip" type="button" data-act="pick" data-id="${esc(m.id)}" aria-current="${m.id===cur}"><div class="top"><div><div class="t">${esc(m.title)}</div><div class="lbl">${m.start?`${fmtY(m.start)} – ${fmtY(m.end)}${n?` · ${n}박`:''}`:'날짜 미정'}</div></div>${tag?`<span class="chip">${tag}</span>`:''}</div>${m.cities.length?`<div class="memo">${esc(m.cities.map(c=>c.city).filter(Boolean).join(' · '))}</div>`:''}${s.spent||s.places||s.items?`<div class="memo">${[s.spent?'지출 '+won(s.spent):'',s.items?'일정 '+s.items+'개':'',s.places?'장소 '+s.places+'곳':''].filter(Boolean).join(' · ')}</div>`:''}</button>`};
- return `<h3>여행 목록</h3>${up.length?`<div class="lbl" style="margin-top:14px">다가오는 여행</div>${up.map(card).join('')}`:''}${pa.length?`<div class="lbl" style="margin-top:18px">지난 여행</div>${pa.map(card).join('')}`:''}${!L.length?'<div class="empty">아직 여행이 없어요</div>':''}
- <div class="row"><button class="btn go wide" type="button" data-act="newtrip">${I('plus')}새 여행 만들기</button></div><div class="row"><button class="btn ghost wide" type="button" data-act="close">닫기</button></div>`}
+ return `<div class="dhead"><h3>여행 목록</h3><button class="ed" type="button" data-act="dclose" aria-label="닫기" style="margin:0"><svg viewBox="0 0 24 24" class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="row" style="margin-top:6px"><button class="btn go wide" type="button" data-act="newtrip">${I('plus')}새 여행 만들기</button></div>${up.length?`<div class="lbl" style="margin-top:14px">다가오는 여행</div>${up.map(card).join('')}`:''}${pa.length?`<div class="lbl" style="margin-top:18px">지난 여행</div>${pa.map(card).join('')}`:''}${!L.length?'<div class="empty">아직 여행이 없어요</div>':''}
+`}
 
 const TABS=[['home','홈','home'],['plan','일정','cal'],['book','예약','plane'],['place','장소','pin'],['check','체크','check'],['money','정산','wallet']];
 function render(){
@@ -335,7 +341,7 @@ function render(){
  $('#view').innerHTML=!has?noTrip():!ready?'<div class="card empty" style="margin-top:20px">불러오는 중…</div>':v==='plan'?renderPlan():v==='book'?renderBook():v==='place'?renderPlaces():v==='check'?renderCheck():v==='money'?renderMoney():renderHome();
  if(fid){const e=document.getElementById(fid);if(e){e.value=fv;e.focus()}}
  if(v==='plan'){const c=document.querySelector('.days [aria-current=true]'),s=$('#days');if(c&&s)s.scrollLeft=c.offsetLeft-s.offsetLeft-(s.clientWidth-c.clientWidth)/2}
- if(!$('#sheet').hidden&&sheetMode==='trips')$('#sf').innerHTML=tripsSheet();
+ if(!$('#drawer').hidden)$('#dw').innerHTML=tripsSheet();
  saveUI()}
 
 /* ── Firebase 저장 ── */
@@ -352,7 +358,7 @@ function put(coll,o){const c=D[coll],k=c.findIndex(x=>x.id===o.id);if(k>-1)c[k]=
 function del(coll,id){D[coll]=D[coll].filter(x=>x.id!==id);remove(R(`data/${cur}/${coll}/${safeKey(id)}`)).catch(onErr);touch()}
 function putTrip(){const m=clean(Object.assign({},metas[cur]||{},D.trip));metas[cur]=m;set(R('meta/'+cur),m).catch(onErr);touch()}
 
-function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';store.set('tp5-cur',cur);ready=false;ui.day='';
+function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';try{sessionStorage.setItem('tp5-cur',cur)}catch(e){}ready=false;ui.day='';
  const cache=store.get('tp5-cache');D=fromDb(null,metas[cur]);
  if(cur&&cache&&cache.cur===cur&&cache.D){const c=cache.D;LISTS.forEach(k=>D[k]=Array.isArray(c[k])?c[k]:[]);D.dayMemos=c.dayMemos||{};ready=true}
  if(!cur){render();return}
@@ -515,9 +521,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'goday':ui.tab='plan';ui.day=v;render();window.scrollTo(0,0);break;
   case 'cat':ui.cat=v;render();break;
   case 'cg':ui.cg=v;render();break;
-  case 'trips':sheetMode='trips';edit=null;showSheet(tripsSheet());break;
-  case 'pick':closeSheet();if(id!==cur){ui.tab='home';openTrip(id)}window.scrollTo(0,0);break;
-  case 'newtrip':openSheet('newtrip',null,{members:D.trip.members,template:true});break;
+  case 'trips':$('#dw').innerHTML=tripsSheet();$('#drawer').hidden=false;break;
+  case 'dclose':$('#drawer').hidden=true;break;
+  case 'pick':$('#drawer').hidden=true;if(id!==cur){ui.tab='home';openTrip(id)}window.scrollTo(0,0);break;
+  case 'newtrip':$('#drawer').hidden=true;openSheet('newtrip',null,{members:D.trip.members,template:true});break;
   case 'tog':{if(!canEdit())break;const c=D.checks.find(x=>x.id===id);if(c)put('checks',Object.assign({},c,{done:!c.done}));break}
   case 'daymemo':openSheet('daymemo');break;
   case 'add':{const t=today(),inTrip=D.trip.start&&t>=D.trip.start&&t<=D.trip.end,day=ui.day==='none'?'':ui.day;
@@ -538,7 +545,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    const data={dayMemos:x.dayMemos||{}};LISTS.forEach(k=>{data[k]={};asArr(x[k]).forEach(o=>{const c=clean(o);const kk=safeKey(c.id||uid());delete c.id;data[k][kk]=c})});
    D.trip=normTrip(Object.assign({},D.trip,x.trip));closeSheet();update(ref(fdb,'v2'),{['data/'+cur]:data,['meta/'+cur]:clean(D.trip)}).catch(onErr);toast('복원했어요');break}
  }});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sheet').hidden)closeSheet();else $('#drawer').hidden=true});
 </script>
 </body>
 </html>
