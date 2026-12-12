@@ -279,7 +279,7 @@ function renderPlan(){const dl=days(),t=today();
  o+=`<div class="card"><div class="top"><div><div class="lbl">${real?`Day ${n}${d===t?' · 오늘':''}`:'날짜를 정하지 않은 일정'}</div><div class="big">${fmtD(d)}</div></div>${real?`<button class="ed" type="button" data-act="daymemo" aria-label="이날 메모">${I('note')}</button>`:''}</div>${h?`<div class="sub">${I('bed')}${esc(h.name)}</div>`:''}${memo(dm)}<div class="row">${st.length>1?L(mRoute(st),'go','route',`하루 동선 (${Math.min(st.length,10)}곳)`):''}${h?L(mPlace(res(h.name)),'','bed','숙소 지도'):''}</div>${st.length>2?'<div class="hint">여러 곳을 잇는 동선은 구글맵 정책상 차량 기준으로 열려요. 대중교통은 각 이동 카드의 길찾기를 쓰세요.</div>':''}</div>`;
  o+=`<form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  o+=its.length?its.map(itemCard).join(''):'<div class="empty">이날 일정이 아직 없어요</div>';
- o+=`<div class="row"><button class="btn go" type="button" data-act="add" data-v="item" data-k="place">${I('pin')}장소 추가</button><button class="btn acc" type="button" data-act="add" data-v="item" data-k="move">${I('route')}이동 추가</button></div>`;
+ o+=`<div class="row"><button class="btn go wide" type="button" data-act="add" data-v="item">${I('plus')}일정 추가</button></div>`;
  return o}
 
 function renderBook(){const f=[...D.flights].sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||''))),h=[...D.hotels].sort((a,b)=>(a.inn||'').localeCompare(b.inn||''));
@@ -438,7 +438,7 @@ function schema(type){const M=D.trip.members,rk=Object.keys(D.trip.rates);
  flight:[['airline','항공사'],['code','편명','text','예: KE185'],['from','출발 공항','loc'],['to','도착 공항','loc'],['date','출발 날짜','date'],['time','출발 시각 (현지)','time'],['arrDate','도착 날짜','date'],['arrTime','도착 시각 (현지)','time'],['booking','예약번호'],['seat','좌석'],['url','예약 페이지 링크'],['pdf','예약 확인서 PDF','pdf'],['memo','메모','area']],
  hotel:[['name','숙소 이름'],['city','도시'],['mapUrl','구글맵 검색어 또는 링크 (선택)','text','비우면 이름으로 검색'],['addr','주소'],['inn','체크인','date'],['inTime','체크인 시간','time'],['out','체크아웃','date'],['outTime','체크아웃 시간','time'],['booking','예약번호'],['site','예약 사이트'],['guest','예약자'],['price','금액'],['phone','전화번호'],['url','예약 페이지 링크'],['pdf','예약 확인서 PDF','pdf'],['memo','메모','area']],
  place:[['paste','구글맵 공유 내용 붙여넣기 (선택)','area1','구글맵 앱 → 공유 → 복사한 내용'],['name','이름 (일정에서 부를 이름)'],['q','구글맵 검색어 또는 링크 (선택)','text','비우면 이름으로 검색'],['url','참고 링크 (블로그·예약 등, 선택)'],['cat','분류','seg',CATS.map(c=>[c,c])],['memo','메모','area']],
- item:[['date','날짜','day'],['time','시간','time'],['kind','종류','seg',[['place','장소 방문'],['move','이동 A → B']]],['title','제목 (선택)'],['place','장소','loc'],['q','구글맵 링크 (선택)'],['from','출발지','loc'],['to','도착지','loc'],['mode','이동 수단','seg',MODES],['status','확정 여부','seg',[['confirmed','확정'],['optional','옵션·미정']]],['refUrl','참고 링크 (선택)'],['pdf','PDF 첨부','pdf'],['memo','메모','area']],
+ item:[['date','날짜','day'],['time','시간','time'],['kind','종류','seg',[['place','장소 방문'],['move','이동 A → B']]],['title','제목 (선택)'],['place','장소 (이동이면 "A → B"로 써도 돼요)','loc'],['q','구글맵 링크 (선택)'],['from','출발지','loc'],['to','도착지','loc'],['mode','이동 수단','seg',MODES],['status','확정 여부','seg',[['confirmed','확정'],['optional','옵션·미정']]],['refUrl','참고 링크 (선택)'],['pdf','PDF 첨부','pdf'],['memo','메모','area']],
  check:[['text','내용'],['group','분류','seg',GROUPS.map(g=>[g,g])],['cat','소분류 (선택)','text','예: 서류, 의류'],['who','담당','sel',[['','정하지 않음'],...M.map(m=>[m,m])]],['due','기한','date'],['link','관련 링크'],['memo','메모','area']],
  expense:[['title','내용','text','예: 야시장 저녁'],['amount','금액','num'],['cur','통화','seg',curs],['payer','결제한 사람','seg',M.map(m=>[m,m])],['split','나눌 사람','multi',M],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','날짜','date'],['settled','정산 완료','bool'],['memo','메모','area']],
  trip:[['title','여행 이름'],['start','시작일','date'],['end','종료일','date'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','주로 쓰는 현지 통화','text','예: TWD, JPY, EUR'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44, DKK 201']],
@@ -496,6 +496,7 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!edit)return;
   closeSheet();metas[nid]=upd['meta/'+nid];update(ref(fdb,'v2'),upd).catch(onErr);ui.tab='home';openTrip(nid);return toast('새 여행을 만들었어요')}
  if(!canEdit())return;
  if(type==='daymemo'){const v=o.memo;D.dayMemos[ui.day]=v;(v?set(R(`data/${cur}/dayMemos/${ui.day}`),v):remove(R(`data/${cur}/dayMemos/${ui.day}`))).catch(onErr);closeSheet();touch();return}
+ if(type==='item'&&o.kind!=='move'){const mv=(o.place||'').split(/\s*(?:→|->|=>)\s*/);if(mv.length===2&&mv[0]&&mv[1]){o.kind='move';o.from=mv[0];o.to=mv[1];o.mode=o.mode||'transit'}}
  if(type==='item'){if(o.kind==='move'){o.place='';o.q='';if(!o.from&&!o.to)return toast('출발지·도착지를 입력해 주세요')}else{o.from=o.to='';if(!o.place&&!o.title)return toast('장소나 제목을 입력해 주세요')}ui.day=o.date||'none'}
  if((type==='hotel'||type==='place')&&!o.name)return toast('이름을 입력해 주세요');
  if(type==='check'&&!o.text)return toast('내용을 입력해 주세요');
