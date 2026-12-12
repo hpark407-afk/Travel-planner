@@ -51,6 +51,10 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .chip{display:inline-block;padding:3px 11px;border-radius:99px;background:var(--sea2);font-size:14px;font-weight:650;white-space:nowrap}
 .chip.opt{background:var(--acc2);color:var(--acc)}
 .ed{background:none;border:0;color:var(--sub);min-width:44px;min-height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;margin:-8px -8px 0 0}
+.acts{display:flex;margin:-8px -8px 0 0;flex:none}.acts .ed{margin:0}.ed.rm:hover,.ed.rm:active{color:var(--acc)}
+.shead{position:sticky;top:0;margin:-22px -18px 6px;padding:14px 14px 12px 18px;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:3;border-bottom:1px solid var(--line)}
+.shead h3{margin:0!important;font-size:21px!important}.sbtn{display:flex;gap:4px;align-items:center;flex:none}.sbtn .ed{margin:0}.btn.sm{min-height:44px;padding:8px 18px;margin-left:4px}
+.cfm{align-items:center;z-index:40}.cbox{position:relative;background:var(--card);border-radius:20px;padding:22px 18px 16px;width:min(88vw,360px);font-size:18px;font-weight:650;text-align:center}.cbox .row{justify-content:center}.cbox .btn{flex:1;justify-content:center}
 .cp{background:none;border:0;color:var(--sub);vertical-align:middle;padding:4px;cursor:pointer}.cp .i{width:18px;height:18px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;text-align:center}
@@ -132,6 +136,7 @@ nav button[aria-current=true]{color:var(--acc)}nav .i{width:26px;height:26px}
 <div class="sheet" id="sheet" hidden><div class="scrim" data-act="close"></div><form class="panel" id="sf" novalidate></form></div>
 <div class="drawer" id="drawer" hidden><div class="scrim" data-act="dclose"></div><aside class="dpanel" id="dw" aria-label="여행 목록"></aside></div>
 <button id="upd" type="button" data-act="reload" hidden>새 버전이 나왔어요 · 눌러서 업데이트</button>
+<div class="sheet cfm" id="cfm" hidden><div class="scrim" data-act="cno"></div><div class="cbox" role="alertdialog" aria-modal="true"><div id="cmsg"></div><div class="row"><button class="btn ghost" type="button" data-act="cno">취소</button><button class="btn acc" type="button" data-act="cyes" id="cok">삭제</button></div></div></div>
 <div id="toast" role="status"></div>
 
 <script type="module">
@@ -149,7 +154,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeKey=s=>String(s).replace(/[.#$\[\]\/]/g,'_');
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const clean=o=>JSON.parse(JSON.stringify(o));
-const P={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',plane:'<path d="M2 16l20-6-1.5-2-7 1.5L8 4H6l3 6.5-4.5 1L3 9.5H1.5L3 13z"/>',bed:'<path d="M3 18V6M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="10.5" r="1.8"/>',pin:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',tick:'<path d="M5 12l5 5 9-10"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',note:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/>'};
+const P={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',plane:'<path d="M2 16l20-6-1.5-2-7 1.5L8 4H6l3 6.5-4.5 1L3 9.5H1.5L3 13z"/>',bed:'<path d="M3 18V6M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="10.5" r="1.8"/>',pin:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',tick:'<path d="M5 12l5 5 9-10"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',note:'<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/>'};
 const I=k=>`<svg viewBox="0 0 24 24" class="i" aria-hidden="true">${P[k]}</svg>`;
 const MODES=[['transit','대중교통'],['driving','차량·택시'],['walking','도보'],['bicycling','자전거']];
 const ML=Object.fromEntries(MODES);
@@ -214,7 +219,7 @@ function parseShare(s){s=String(s||'').trim();const m=s.match(/https?:\/\/[^\s"'
  if(!name&&url){const p=url.match(/\/maps\/place\/([^/@?]+)/);if(p){try{name=decodeURIComponent(p[1].replace(/\+/g,' '))}catch(e){}}}
  return{name,q:url||name}}
 const L=(href,cls,icon,txt)=>isUrl(href)?`<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${I(icon)}${txt}</a>`:'';
-const edBtn=(t,id)=>`<button class="ed" type="button" data-act="edit" data-v="${t}" data-id="${esc(id)}" aria-label="수정">${I('edit')}</button>`;
+const edBtn=(t,id)=>`<span class="acts"><button class="ed" type="button" data-act="edit" data-v="${t}" data-id="${esc(id)}" aria-label="수정">${I('edit')}</button><button class="ed rm" type="button" data-act="delx" data-v="${t}" data-id="${esc(id)}" aria-label="삭제">${I('trash')}</button></span>`;
 const memo=m=>m?`<div class="memo">${esc(m)}</div>`:'';
 const pdfBtn=(t,o)=>o.pdfData?`<button class="btn ghost" type="button" data-act="pdf" data-v="${t}" data-id="${esc(o.id)}">${I('doc')}${esc(o.pdfName||'PDF')}</button>`:'';
 function kv(list){const x=list.filter(e=>e[1]);if(!x.length)return '';return `<dl class="kv">${x.map(([l,v,c])=>`<div><dt>${l}</dt><dd>${esc(v)}${c?`<button class="cp" type="button" data-act="copy" data-c="${esc(v)}" aria-label="${l} 복사">${I('copy')}</button>`:''}</dd></div>`).join('')}</dl>`}
@@ -405,7 +410,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-12e';
+const APP_VER='2026-12-12g';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -488,15 +493,12 @@ function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetM
  edit={type,id,obj};
  const nm={flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',daymemo:fmtD(ui.day)+' 메모'}[type];
  const val=f=>f[0]==='rates'?ratesText(obj.rates):obj[f[0]]??'';
- let h=`<h3>${nm}${['trip','newtrip','daymemo'].includes(type)?'':id?' 수정':' 추가'}</h3>`+schema(type).map(f=>field(f,val(f))).join('');
+ let h=`<div class="shead"><h3>${nm}${['trip','newtrip','daymemo'].includes(type)?'':id?' 수정':' 추가'}</h3><div class="sbtn">${id?`<button class="ed rm" type="button" data-act="del" aria-label="삭제">${I('trash')}</button>`:''}<button class="ed" type="button" data-act="close" aria-label="닫기">${I('x')}</button><button class="btn go sm" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div></div>`+schema(type).map(f=>field(f,val(f))).join('');
  if(type==='place')h+=`<div class="row" style="margin-top:0"><a class="btn ghost" id="peek" target="_blank" rel="noopener" href="${esc(mPlace({q:obj.q||obj.name||'',n:obj.name||''}))}">${I('search')}구글맵에서 확인</a></div>`;
- h+=`<div class="row"><button class="btn go wide" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div>`;
- if(id)h+=`<div class="row"><button class="btn ghost wide" type="button" data-act="del">삭제</button></div>`;
  if(type==='trip')h+=`<h3 style="margin-top:28px">화면</h3>${fsRow()}<h3 style="margin-top:28px">데이터</h3><div class="memo">링크를 아는 사람은 누구나 같은 내용을 보고 고칠 수 있어요. 가끔 백업을 복사해 두세요.</div>
   <div class="row"><button class="btn" type="button" data-act="reload">앱 새로고침</button><button class="btn" type="button" data-act="export">${I('copy')}이 여행 백업 복사</button></div>
   <label class="f"><span>백업 붙여넣고 이 여행에 복원</span><textarea id="imp" rows="3"></textarea></label>
   <div class="row"><button class="btn" type="button" data-act="import">복원하기</button><button class="btn ghost" type="button" data-act="deltrip">이 여행 삭제</button></div>`;
- h+=`<div class="row"><button class="btn ghost wide" type="button" data-act="close">닫기</button></div>`;
  showSheet(h);if(type==='item')kind()}
 function kind(){const r=$('#sf').querySelector('[name=kind]:checked');const m=r&&r.value==='move';
  $('#sf').querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;if(k==='place'||k==='q')e.hidden=m;if(['from','to','mode'].includes(k))e.hidden=!m})}
@@ -545,9 +547,10 @@ function fallback(s){const t=$('#imp');if(t){t.value=s;t.select();toast('선택�
 function openPdf(d){try{const b=atob(String(d).split(',')[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
  const url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));const w=window.open(url,'_blank');if(!w)location.href=url}catch(e){toast('PDF를 열 수 없어요')}}
 
+let askCb=null;
+function ask(msg,cb,ok){$('#cmsg').textContent=msg;$('#cok').textContent=ok||'삭제';askCb=cb;$('#cfm').hidden=false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
  if(!['del','deltrip','settleall'].includes(a))armed='';
- const twice=(k,msg)=>{if(armed!==k){armed=k;b.textContent=msg;b.style.color='var(--acc)';return false}armed='';return true};
  switch(a){
   case 'tab':ui.tab=v;render();window.scrollTo(0,0);break;
   case 'day':ui.day=v;render();break;
@@ -567,11 +570,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'settings':if(!cur||!metas[cur]){openSheet('newtrip',null,{template:true});break}openSheet('trip');break;
   case 'close':closeSheet();break;
   case 'pdf':{const o=D[COLL[v]].find(x=>x.id===id);if(o&&o.pdfData)openPdf(o.pdfData);break}
-  case 'del':if(!twice('del','한 번 더 누르면 삭제돼요'))break;{const{type,id:did}=edit;closeSheet();del(COLL[type],did);toast('삭제했어요')}break;
-  case 'settleall':if(!twice('settleall','한 번 더 누르면 미정산 지출을 모두 정산 완료로 바꿔요'))break;
-   D.expenses.filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요');break;
-  case 'deltrip':if(!twice('deltrip',`'${D.trip.title}'을(를) 정말 지울까요? 한 번 더 누르세요`))break;
-   {const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,'v2'),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')}break;
+  case 'cno':$('#cfm').hidden=true;askCb=null;break;
+  case 'cyes':{const f=askCb;$('#cfm').hidden=true;askCb=null;if(f)f();break}
+  case 'del':{const{type,id:did}=edit;ask('정말 삭제할까요?',()=>{closeSheet();del(COLL[type],did);toast('삭제했어요')});break}
+  case 'delx':{if(!canEdit())break;const o=D[COLL[v]].find(x=>x.id===id);if(!o)break;const nm=o.title||o.name||o.text||o.code||'';ask(`${nm?`'${nm}'을(를) `:''}정말 삭제할까요?`,()=>{del(COLL[v],id);toast('삭제했어요')});break}
+  case 'settleall':ask('미정산 지출을 모두 정산 완료로 바꿀까요?',()=>{D.expenses.filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요')},'바꾸기');break;
+  case 'deltrip':ask(`'${D.trip.title}' 여행 전체를 정말 삭제할까요? 일정·예약·정산 기록이 모두 지워져요.`,()=>{const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,'v2'),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')});break;
   case 'reload':location.reload();break;
   case 'fs':ui.fs=v;applyFs();saveUI();document.querySelectorAll('[data-act=fs]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
   case 'copy':copyText(b.dataset.c||'');break;
@@ -580,7 +584,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    const data={dayMemos:x.dayMemos||{}};LISTS.forEach(k=>{data[k]={};asArr(x[k]).forEach(o=>{const c=clean(o);const kk=safeKey(c.id||uid());delete c.id;data[k][kk]=c})});
    D.trip=normTrip(Object.assign({},D.trip,x.trip));closeSheet();update(ref(fdb,'v2'),{['data/'+cur]:data,['meta/'+cur]:clean(D.trip)}).catch(onErr);toast('복원했어요');break}
  }});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sheet').hidden)closeSheet();else $('#drawer').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#cfm').hidden){$('#cfm').hidden=true;askCb=null}else if(!$('#sheet').hidden)closeSheet();else $('#drawer').hidden=true});
 </script>
 </body>
 </html>
