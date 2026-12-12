@@ -73,6 +73,11 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .hint{font-size:15px;color:var(--sub);margin-top:8px}
 .it{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px}
 .tm{font-size:19px;font-weight:750;padding-top:22px;text-align:right;letter-spacing:-.02em}
+.hop{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;text-decoration:none;color:var(--sea);margin:2px 0}
+.hop span:first-child{justify-self:end;width:2px;height:34px;margin-right:12px;background:repeating-linear-gradient(var(--sub) 0 4px,transparent 4px 8px)}
+.hop span:last-child{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-color-scheme:dark){.hop{color:#8fd3ff}}
+#upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;max-width:520px;margin:auto;background:var(--acc);color:#fff;border:0;border-radius:16px;min-height:54px;font-size:17px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
 .route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
@@ -122,6 +127,7 @@ nav button[aria-current=true]{color:var(--acc)}nav .i{width:26px;height:26px}
 <nav><div id="tabs"></div></nav>
 <div class="sheet" id="sheet" hidden><div class="scrim" data-act="close"></div><form class="panel" id="sf" novalidate></form></div>
 <div class="drawer" id="drawer" hidden><div class="scrim" data-act="dclose"></div><aside class="dpanel" id="dw" aria-label="여행 목록"></aside></div>
+<button id="upd" type="button" data-act="reload" hidden>새 버전이 나왔어요 · 눌러서 업데이트</button>
 <div id="toast" role="status"></div>
 
 <script type="module">
@@ -278,7 +284,13 @@ function renderPlan(){const dl=days(),t=today();
  let o=`<div class="days" id="days">${dl.map((x,k)=>`<button type="button" data-act="day" data-v="${x}" aria-current="${x===d}"><b>${x==='none'?'미정':'Day '+(k+1)}</b><small>${x==='none'?'날짜 없음':fmtD(x)}</small></button>`).join('')}</div>`;
  o+=`<div class="card"><div class="top"><div><div class="lbl">${real?`Day ${n}${d===t?' · 오늘':''}`:'날짜를 정하지 않은 일정'}</div><div class="big">${fmtD(d)}</div></div>${real?`<button class="ed" type="button" data-act="daymemo" aria-label="이날 메모">${I('note')}</button>`:''}</div>${h?`<div class="sub">${I('bed')}${esc(h.name)}</div>`:''}${memo(dm)}<div class="row">${st.length>1?L(mRoute(st),'go','route',`하루 동선 (${Math.min(st.length,10)}곳)`):''}${h?L(mPlace(res(h.name)),'','bed','숙소 지도'):''}</div>${st.length>2?'<div class="hint">여러 곳을 잇는 동선은 구글맵 정책상 차량 기준으로 열려요. 대중교통은 각 이동 카드의 길찾기를 쓰세요.</div>':''}</div>`;
  o+=`<form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
- o+=its.length?its.map(itemCard).join(''):'<div class="empty">이날 일정이 아직 없어요</div>';
+ if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
+  const st0=i=>i.kind==='move'?res(i.from,d):itemRes(i),en0=i=>i.kind==='move'?res(i.to,d):itemRes(i);
+  const hop=(a,b,txt)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span>${I('route')}${txt||`${esc(a.n)} → ${esc(b.n)} 길찾기`}</span></a>`:'';
+  if(wake)o+=hop(res(wake.name),st0(its[0]),`숙소 → ${esc((st0(its[0])||{}).n||'')} 길찾기`);
+  its.forEach((i,k)=>{if(k)o+=hop(en0(its[k-1]),st0(i));o+=itemCard(i)});
+  if(sleep)o+=hop(en0(its[its.length-1]),res(sleep.name),'숙소로 돌아가는 길');
+ }else o+='<div class="empty">이날 일정이 아직 없어요</div>';
  o+=`<div class="row"><button class="btn go wide" type="button" data-act="add" data-v="item">${I('plus')}일정 추가</button></div>`;
  return o}
 
@@ -386,6 +398,10 @@ async function migrate(){if(migrating)return;migrating=true;
   await update(ref(fdb,'v2'),{['meta/'+id]:meta,['data/'+id]:data,migrated:{at:Date.now(),found:true,id}});
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
+/* ── 새 버전 알림 ── */
+const APP_VER='2026-12-12d';
+async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
+checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
 const SEEDS=['kaohsiung-2026-12'];let seeding=false;
 async function seed(){if(seeding)return;seeding=true;
@@ -471,7 +487,7 @@ function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetM
  h+=`<div class="row"><button class="btn go wide" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div>`;
  if(id)h+=`<div class="row"><button class="btn ghost wide" type="button" data-act="del">삭제</button></div>`;
  if(type==='trip')h+=`<h3 style="margin-top:28px">데이터</h3><div class="memo">링크를 아는 사람은 누구나 같은 내용을 보고 고칠 수 있어요. 가끔 백업을 복사해 두세요.</div>
-  <div class="row"><button class="btn" type="button" data-act="export">${I('copy')}이 여행 백업 복사</button></div>
+  <div class="row"><button class="btn" type="button" data-act="reload">앱 새로고침</button><button class="btn" type="button" data-act="export">${I('copy')}이 여행 백업 복사</button></div>
   <label class="f"><span>백업 붙여넣고 이 여행에 복원</span><textarea id="imp" rows="3"></textarea></label>
   <div class="row"><button class="btn" type="button" data-act="import">복원하기</button><button class="btn ghost" type="button" data-act="deltrip">이 여행 삭제</button></div>`;
  h+=`<div class="row"><button class="btn ghost wide" type="button" data-act="close">닫기</button></div>`;
@@ -550,6 +566,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    D.expenses.filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요');break;
   case 'deltrip':if(!twice('deltrip',`'${D.trip.title}'을(를) 정말 지울까요? 한 번 더 누르세요`))break;
    {const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,'v2'),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')}break;
+  case 'reload':location.reload();break;
   case 'copy':copyText(b.dataset.c||'');break;
   case 'export':copyText(JSON.stringify({trip:D.trip,...Object.fromEntries(LISTS.map(k=>[k,D[k]])),dayMemos:D.dayMemos}));break;
   case 'import':{let x;try{x=JSON.parse($('#imp').value);if(!x||typeof x!=='object'||!x.trip)throw 0}catch(err){toast('백업 형식이 아니에요');break}
