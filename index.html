@@ -431,7 +431,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-12k';
+const APP_VER='2026-12-12l';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -505,11 +505,17 @@ function field([k,l,t,x],v){const a=`name="${k}" id="f-${k}"`;let i;
  else if(t==='day'){const dl=days().filter(d=>d!=='none');if(v&&!dl.includes(v)){dl.push(v);dl.sort()}
   i=`<select ${a}><option value=""${!v?' selected':''}>날짜 미정</option>${dl.map((d,n)=>`<option value="${d}"${d===v?' selected':''}>Day ${n+1} · ${fmtD(d)}</option>`).join('')}</select>`}
  else if(t==='num')i=`<input ${a} type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
+ else if(t==='time')i=`<input ${a} type="text" inputmode="numeric" autocomplete="off" data-time maxlength="5" placeholder="숫자만: 1430 → 14:30" value="${esc(v)}">`;
  else i=`<input ${a} type="${t==='loc'||!t?'text':t}"${t==='loc'?' list="locs" autocomplete="off"':''} value="${esc(Array.isArray(v)?v.join(', '):v)}"${x?` placeholder="${esc(x)}"`:''}>`;
  return `<label class="f" data-k="${k}"><span>${l}</span>${i}</label>`}
 const ratesText=r=>Object.entries(r||{}).map(([k,v])=>`${k} ${v}`).join(', ');
 const parseRates=s=>{const o={};String(s||'').replace(/([A-Za-z]{3})\s*[=:]?\s*([\d.,]+)/g,(m,c,v)=>{o[c.toUpperCase()]=+v.replace(/,/g,'')||0});return o};
 function showSheet(h){$('#sf').innerHTML=h;$('#sheet').hidden=false;$('#sf').scrollTop=0}
+// 1430·930·9·14:30·9.30 → 14:30 / 09:30 / 09:00. 잘못된 값이면 null
+function normTime(v){v=String(v||'').trim();if(!v)return '';let h,m;const c=v.match(/^(\d{1,2})\s*[:.시h]\s*(\d{0,2})/i);
+ if(c){h=+c[1];m=+(c[2]||0)}else{const d=v.replace(/\D/g,'');if(!d||d.length>4)return null;if(d.length<=2){h=+d;m=0}else{h=+d.slice(0,-2);m=+d.slice(-2)}}
+ return h<24&&m<60?pad(h)+':'+pad(m):null}
+$('#sf').addEventListener('focusout',e=>{const t=e.target;if(!t.matches||!t.matches('[data-time]'))return;const n=normTime(t.value);if(n!==null)t.value=n});
 function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetMode='form';
  let obj=type==='trip'?D.trip:type==='daymemo'?{memo:D.dayMemos[ui.day]||''}:type==='newtrip'?Object.assign({},preset):id?D[COLL[type]].find(x=>x.id===id):Object.assign({},preset||{});if(!obj)return;
  edit={type,id,obj};
@@ -532,6 +538,7 @@ $('#sf').addEventListener('input',e=>{const n=e.target.name;if(!edit||edit.type!
 const readPdf=f=>new Promise((ok,no)=>{if(f.size>4194304)return no(new Error('big'));const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
 $('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!edit)return;const fd=new FormData(e.target),o={};
  for(const[k,v]of fd)if(k!=='split')o[k]=String(v).trim();delete o.paste;
+ for(const el of e.target.querySelectorAll('[data-time]')){const n=normTime(el.value);if(n===null){el.focus();return toast('시간은 1430이나 14:30처럼 써 주세요')}o[el.name]=n}
  const{type,id}=edit;
  if(type==='newtrip'||type==='trip'){if(o.start&&o.end&&o.end<o.start)return toast('종료일이 시작일보다 빨라요');
   const m={title:o.title||'새 여행',start:o.start,end:o.end,area:o.area||'',members:o.members.split(/[,，]/).map(x=>x.trim()).filter(Boolean),cur:o.cur.toUpperCase(),rates:parseRates(o.rates)};
