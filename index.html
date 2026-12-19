@@ -442,14 +442,17 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20a';
+const APP_VER='2026-12-20b';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
-const SEEDS=['kaohsiung-2026-12'];let seeding=false;
+const SEEDS=['kaohsiung-2026-12','kaohsiung-trains-1'];let seeding=false;
 async function seed(){if(seeding)return;seeding=true;
  for(const sid of SEEDS){try{const f=await get(R('seeded/'+sid));if(f.exists())continue;
   const r=await fetch('seeds/'+sid+'.json',{cache:'no-store'});if(!r.ok)continue;const j=await r.json();const id=safeKey(j.id||sid);
+  if(j.target){const tid=safeKey(j.target);if(!metas[tid])continue;const upd={['seeded/'+sid]:Date.now()};let n=0;
+   Object.entries(j.data||{}).forEach(([k,o])=>Object.entries(o||{}).forEach(([kk,v])=>{upd[`data/${tid}/${k}/${kk}`]=v;n++}));
+   await update(ref(fdb,'v2'),upd);toast(`'${metas[tid].title}'에 ${Object.keys((j.data||{}).transits||{}).length||n}건을 추가했어요`);continue}
   if(metas[id]){await set(R('seeded/'+sid),Date.now());continue}
   const d=j.data||{};const cnt=k=>Object.keys(d[k]||{}).length;
   const m=Object.assign({},j.meta,{createdAt:Date.now(),summary:{spent:0,places:cnt('places'),items:cnt('items'),flights:cnt('flights')}});
