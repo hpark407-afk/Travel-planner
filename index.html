@@ -92,6 +92,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .gopt.off{opacity:.5}.grp .row{align-items:center}.chip.ok{background:var(--ok);color:#fff;align-self:center}
 .wx{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:17px;font-weight:600}.wx .wi{font-size:26px;line-height:1}.wx.muted{color:var(--sub);font-size:15px;font-weight:500}
 .mid.dm{display:flex;flex-direction:column;align-items:center;gap:0}.dur{font-size:15px;color:var(--sub);font-weight:650;white-space:nowrap;line-height:1.2}
+#clk{display:inline-flex;flex-wrap:wrap;gap:2px 10px;align-items:center;margin-top:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:6px 12px;font-size:16px;font-weight:600}#clk[hidden]{display:none}#clk b{font-size:18px;font-weight:800}#clk small{font-size:14px;opacity:.85;font-weight:500}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
 .route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
@@ -136,7 +137,7 @@ nav button[aria-current=true]{color:var(--acc)}nav .i{width:26px;height:26px}
 <body>
 <header><div class="hw">
 <div class="hb"><button class="menu" data-act="trips" type="button"><svg viewBox="0 0 24 24" class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg>여행 목록</button><button class="gear" data-act="settings" type="button"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>설정</button></div>
-<div><h1 id="ttl">여행 플래너</h1><div id="dates"></div><div id="st">연결 중…</div></div>
+<div><h1 id="ttl">여행 플래너</h1><div id="dates"></div><div id="clk" hidden></div><div id="st">연결 중…</div></div>
 <div class="dday" id="dday" hidden></div>
 </div></header>
 <main id="view"><div class="card empty" style="margin-top:20px">불러오는 중…</div></main>
@@ -220,10 +221,10 @@ function ctx(date){const d=date&&date!=='none'?date:'';const h=d?hotelOn(d):null
 /* ── 날씨 (Open-Meteo, 키 없음) : 그날 묵는 도시의 16일 예보 ── */
 const WMO=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['☁️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['🌨️','눈']:c<=82?['🌦️','소나기']:c<=86?['🌨️','눈']:['⛈️','뇌우'];
 let WX=store.get('tp5-wx2')||{};const wxBusy={};
-async function geo(city){const c=store.get('tp5-geo')||{};if(c[city])return c[city];
+async function geo(city){const c=store.get('tp5-geo')||{};if(c[city]&&c[city].tz)return c[city];
  for(const n of [city,...city.split(/\s+/).reverse()].filter((x,i,a)=>x&&a.indexOf(x)===i)){for(const lang of ['ko','en']){try{
   const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language='+lang+'&name='+enc(n));const j=await r.json();const g=j.results&&j.results[0];
-  if(g){const v={lat:g.latitude,lon:g.longitude,name:g.name};c[city]=v;store.set('tp5-geo',c);return v}}catch(e){}}}return null}
+  if(g){const v={lat:g.latitude,lon:g.longitude,name:g.name,tz:g.timezone||''};c[city]=v;store.set('tp5-geo',c);return v}}catch(e){}}}return null}
 const wxStale=w=>!w||Date.now()-w.at>(w.err==='net'?6e5:w.err?864e5:108e5);
 async function loadWx(city){if(wxBusy[city]||!wxStale(WX[city]))return;wxBusy[city]=1;
  try{const g=await geo(city);if(!g){WX[city]={err:'nf',at:Date.now()};return}
@@ -242,6 +243,18 @@ function wxHtml(date){if(!date||date==='none')return '';const city=ctx(date);if(
  if(w.err)return '<div class="wx muted">날씨를 불러오지 못했어요</div>';
  const x=w.days&&w.days[date];if(!x)return '';const[ic,tx]=WMO(x.c);
  return `<div class="wx"><span class="wi">${ic}</span><span>${tx} · ${Math.round(x.hi)}° / ${Math.round(x.lo)}°${x.p!=null?` · 비 ${x.p}%`:''}</span><span class="lbl">${esc(city)}</span></div>`}
+/* ── 현지 시각·시차 (도시의 시간대는 지오코딩 결과에서) ── */
+const geoBusy={};
+function wall(tz,now){const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now).forEach(x=>p[x.type]=x.value);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)}
+const hhmm=(tz,now)=>new Intl.DateTimeFormat('ko-KR',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+function clock(){const el=$('#clk');const has=!!cur&&!!metas[cur];const t=today(),tr=D.trip;
+ const city=has?ctx(tr.start&&t>=tr.start&&t<=tr.end?t:(tr.start||t)):'';if(!city){el.hidden=true;return}
+ const g=(store.get('tp5-geo')||{})[city];
+ if(!g||!g.tz){el.hidden=true;if(!geoBusy[city]){geoBusy[city]=1;geo(city).then(v=>{if(v&&v.tz)clock()})}return}
+ try{const now=new Date(),diff=Math.round((wall(g.tz,now)-wall('Asia/Seoul',now))/60000),a=Math.abs(diff),h=Math.floor(a/60),m=a%60;
+  const gap=diff===0?'시차 없음':`서울보다 ${h?h+'시간':''}${m?` ${m}분`:''} ${diff<0?'느려요':'빨라요'}`;
+  el.innerHTML=`<span>${esc(city)} <b>${hhmm(g.tz,now)}</b></span><span>서울 <b>${hhmm('Asia/Seoul',now)}</b></span><small>${gap}</small>`;el.hidden=false}catch(e){el.hidden=true}}
+setInterval(clock,30000);
 const withCtx=(q,date)=>{if(!q||isUrl(q))return q;const c=ctx(date);return c&&!q.includes(c)?q+' '+c:q};
 function res(label,date){const t=String(label||'').trim();if(!t)return null;
  if(/^(숙소|호텔)$/.test(t)){const h=(date&&hotelOn(date))||D.hotels[0];if(h)return{n:h.name,q:h.mapUrl||h.q||withCtx(h.name,date)}}
@@ -418,6 +431,7 @@ function render(){
  const t=today();let dd='';if(has&&tr.start){const k=Math.round((pd(tr.start)-pd(t))/864e5);
   if(k>0)dd=`<small>출발까지</small>D-${k}`;else if(tr.end&&t<=tr.end)dd=`<small>여행 중</small>${1-k}일차`;else dd=`<small>여행</small>완료`}
  $('#dday').innerHTML=dd;$('#dday').hidden=!dd;
+ clock();
  $('#tabs').innerHTML=TABS.map(([k,l,ic])=>`<button type="button" data-act="tab" data-v="${k}" aria-current="${ui.tab===k}">${I(ic)}${l}</button>`).join('');
  $('#locs').innerHTML=[...new Set(['숙소',...D.hotels.map(h=>h.name),...D.places.filter(p=>p.q||!p.url).map(p=>p.name)].filter(Boolean))].map(x=>`<option value="${esc(x)}"></option>`).join('');
  const ae=document.activeElement,fid=ae&&ae.id&&$('#view').contains(ae)?ae.id:'',fv=fid?ae.value:'';
@@ -471,7 +485,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20e';
+const APP_VER='2026-12-20f';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
