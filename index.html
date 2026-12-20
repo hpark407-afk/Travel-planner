@@ -270,7 +270,7 @@ function res(label,date){const t=String(label||'').trim();if(!t)return null;
 const G='https://www.google.com/maps/';
 const isUrl=s=>/^https?:\/\//i.test(s||'');
 const dq=r=>isUrl(r.q)?r.n:r.q;
-const mPlace=r=>isUrl(r.q)?r.q:G+'search/?api=1&query='+enc(r.q);
+const mPlace=r=>!r?'':isUrl(r.q)?r.q:G+'search/?api=1&query='+enc(r.q);
 const mDir=(a,b,m)=>G+'dir/?api=1&origin='+enc(dq(a))+'&destination='+enc(dq(b))+'&travelmode='+(m||'transit');
 function mRoute(st){let s=st;if(s.length>10)s=[...s.slice(0,9),s[s.length-1]];if(s.length===2)return mDir(s[0],s[1],'transit');
  return G+'dir/?api=1&origin='+enc(dq(s[0]))+'&destination='+enc(dq(s[s.length-1]))+'&waypoints='+enc(s.slice(1,-1).map(dq).join('|'))+'&travelmode=driving'}
@@ -401,7 +401,7 @@ function renderPlaces(){const cs=CATS.filter(c=>D.places.some(p=>p.cat===c));if(
  let o=`<h2>장소·링크<button class="btn go" type="button" data-act="add" data-v="place">${I('plus')}자세히 추가</button></h2>
  <form id="pa" class="card"><label class="lbl" for="pi">이름만 쓰거나, 구글맵 '공유' 내용을 붙여넣으세요</label><div class="qa-r"><input id="pi" autocomplete="off" enterkeyhint="done" placeholder="예: 티볼리 공원"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">링크 없이 이름만 써도 구글맵 검색으로 열려요.</div></form>`;
  if(cs.length>1)o+=`<div class="cats">${['',...cs].map(c=>`<button type="button" data-act="cat" data-v="${esc(c)}" aria-pressed="${ui.cat===c}">${c||'전체'}</button>`).join('')}</div>`;
- o+=list.length?list.map(p=>{const map=p.q||!p.url;return `<div class="card"><div class="top"><div>${p.cat?`<span class="chip">${esc(p.cat)}</span>`:''}<div class="t" style="margin-top:4px">${esc(p.name)}</div>${locBtn(localOf(p,p.name),p.name)}</div>${edBtn('place',p.id)}</div>${memo(p.memo)}<div class="row">${map?L(mPlace(res(p.name)),'go','pin','지도'):''}${L(p.url,map?'ghost':'go','link','링크 열기')}${map?`<button class="btn" type="button" data-act="addto" data-id="${esc(p.id)}">${I('cal')}일정에 넣기</button>`:''}</div></div>`}).join(''):'<div class="card empty">아직 저장한 장소가 없어요.</div>';
+ o+=list.length?list.filter(p=>p.name||p.url||p.q).map(p=>{const map=p.q||!p.url;return `<div class="card"><div class="top"><div>${p.cat?`<span class="chip">${esc(p.cat)}</span>`:''}<div class="t" style="margin-top:4px">${esc(p.name)}</div>${locBtn(localOf(p,p.name),p.name)}</div>${edBtn('place',p.id)}</div>${memo(p.memo)}<div class="row">${map?L(mPlace(res(p.name)),'go','pin','지도'):''}${L(p.url,map?'ghost':'go','link','링크 열기')}${map?`<button class="btn" type="button" data-act="addto" data-id="${esc(p.id)}">${I('cal')}일정에 넣기</button>`:''}</div></div>`}).join(''):'<div class="card empty">아직 저장한 장소가 없어요.</div>';
  return o}
 
 function renderCheck(){const g=GROUPS.includes(ui.cg)?ui.cg:'할 일';
@@ -477,7 +477,9 @@ function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';try{sessionStorage
  const cache=store.get('tp5-cache');D=fromDb(null,metas[cur]);
  if(cur&&cache&&cache.cur===cur&&cache.D){const c=cache.D;LISTS.forEach(k=>D[k]=Array.isArray(c[k])?c[k]:[]);D.dayMemos=c.dayMemos||{};ready=true}
  if(!cur){render();return}
- unsub=onValue(R('data/'+cur),s=>{D=fromDb(s.val(),metas[cur]);ready=true;store.set('tp5-cache',{cur,D});render()},onErr);render()}
+ unsub=onValue(R('data/'+cur),s=>{const raw=s.val()||{};
+ ['places','hotels'].forEach(k=>Object.entries(raw[k]||{}).forEach(([id,o])=>{if(o&&typeof o==='object'&&!o.name&&Object.keys(o).every(x=>['local','city'].includes(x))){remove(R(`data/${cur}/${k}/${id}`)).catch(()=>{});delete raw[k][id]}}));
+ D=fromDb(raw,metas[cur]);ready=true;store.set('tp5-cache',{cur,D});render()},onErr);render()}
 function pickDefault(){const ids=Object.keys(metas);if(!ids.length)return '';const t=today();const L=ids.map(id=>Object.assign(normTrip(metas[id]),{id}));
  const now=L.filter(m=>m.start&&m.start<=t&&(!m.end||m.end>=t));if(now.length)return now[0].id;
  const up=L.filter(m=>!m.start||m.start>t).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));if(up.length)return up[0].id;
@@ -502,7 +504,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20h';
+const APP_VER='2026-12-20i';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
