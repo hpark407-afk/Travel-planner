@@ -90,6 +90,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .fsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.fsz button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}.fsz button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
 .gopt{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}.grp .lbl+.gopt{border-top:0;margin-top:10px;padding-top:0}
 .gopt.off{opacity:.5}.grp .row{align-items:center}.chip.ok{background:var(--ok);color:#fff;align-self:center}
+.wx{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:17px;font-weight:600}.wx .wi{font-size:26px;line-height:1}.wx.muted{color:var(--sub);font-size:15px;font-weight:500}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
 .route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
@@ -215,6 +216,29 @@ const hq=h=>h.mapUrl||h.q||h.name;
 function ctx(date){const d=date&&date!=='none'?date:'';const h=d?hotelOn(d):null;if(h&&h.city)return h.city;
  const c=d&&D.trip.cities.find(x=>x.from&&x.to&&x.from<=d&&d<=x.to);if(c&&c.city)return c.city;
  return D.trip.area||(D.trip.cities[0]||{}).city||''}
+/* ── 날씨 (Open-Meteo, 키 없음) : 그날 묵는 도시의 16일 예보 ── */
+const WMO=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['🌫️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['🌨️','눈']:c<=82?['🌦️','소나기']:c<=86?['🌨️','눈']:['⛈️','뇌우'];
+let WX=store.get('tp5-wx')||{};const wxBusy={};
+async function geo(city){const c=store.get('tp5-geo')||{};if(c[city])return c[city];
+ for(const n of [city,...city.split(/\s+/).reverse()].filter((x,i,a)=>x&&a.indexOf(x)===i)){for(const lang of ['ko','en']){try{
+  const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language='+lang+'&name='+enc(n));const j=await r.json();const g=j.results&&j.results[0];
+  if(g){const v={lat:g.latitude,lon:g.longitude,name:g.name};c[city]=v;store.set('tp5-geo',c);return v}}catch(e){}}}return null}
+const wxStale=w=>!w||Date.now()-w.at>(w.err==='net'?6e5:w.err?864e5:108e5);
+async function loadWx(city){if(wxBusy[city]||!wxStale(WX[city]))return;wxBusy[city]=1;
+ try{const g=await geo(city);if(!g){WX[city]={err:'nf',at:Date.now()};return}
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`);const j=await r.json();const D0=j.daily||{};const days={};
+  (D0.time||[]).forEach((d,i)=>days[d]={c:D0.weather_code[i],hi:D0.temperature_2m_max[i],lo:D0.temperature_2m_min[i],p:D0.precipitation_probability_max?D0.precipitation_probability_max[i]:null});
+  WX[city]={at:Date.now(),days}}catch(e){WX[city]={err:'net',at:Date.now()}}
+ finally{wxBusy[city]=0;store.set('tp5-wx',WX);render()}}
+function wxHtml(date){if(!date||date==='none')return '';const city=ctx(date);if(!city)return '';
+ const diff=Math.round((pd(date)-pd(today()))/864e5);if(diff<0)return '';
+ if(diff>15){const from=pd(date);from.setDate(from.getDate()-15);return `<div class="wx muted">날씨 예보는 ${fmtD(ds(from))}부터 나와요</div>`}
+ const w=WX[city];if(wxStale(w)&&!wxBusy[city])setTimeout(()=>loadWx(city),0);
+ if(!w)return '<div class="wx muted">날씨 불러오는 중…</div>';
+ if(w.err==='nf')return `<div class="wx muted">'${esc(city)}' 날씨를 못 찾았어요 · 숙소의 도시를 영문(예: Kaohsiung)으로 적어 보세요</div>`;
+ if(w.err)return '<div class="wx muted">날씨를 불러오지 못했어요</div>';
+ const x=w.days&&w.days[date];if(!x)return '';const[ic,tx]=WMO(x.c);
+ return `<div class="wx"><span class="wi">${ic}</span><span>${tx} · ${Math.round(x.hi)}° / ${Math.round(x.lo)}°${x.p!=null?` · 비 ${x.p}%`:''}</span><span class="lbl">${esc(city)}</span></div>`}
 const withCtx=(q,date)=>{if(!q||isUrl(q))return q;const c=ctx(date);return c&&!q.includes(c)?q+' '+c:q};
 function res(label,date){const t=String(label||'').trim();if(!t)return null;
  if(/^(숙소|호텔)$/.test(t)){const h=(date&&hotelOn(date))||D.hotels[0];if(h)return{n:h.name,q:h.mapUrl||h.q||withCtx(h.name,date)}}
@@ -307,7 +331,7 @@ function renderHome(){const now=new Date(),nowS=ds(now)+'T'+hm(now),t=ds(now),tr
   o+=`<div class="card next"><div class="lbl">다음 일정 · ${fmtD(nx.date)} ${esc(nx.time||'')}</div><div class="big2" style="margin-top:4px">${esc(itemTitle(nx))}</div>${memo(nx.memo||nx.note)}<div class="row">${btn}</div></div>`}
  if(todo.length&&!past){const pct=Math.round((todo.length-left.length)/todo.length*100);
   o+=`<h2>출발 전 할 일 <span class="chip">${todo.length-left.length}/${todo.length}</span></h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div>${left.length?`<ul class="mini" style="margin-top:8px">${left.slice(0,3).map(c=>`<li><b>${c.due?fmtD(c.due).split(' ')[0]:'·'}</b><span>${esc(c.text)}</span></li>`).join('')}</ul>`:'<div class="memo">모두 끝냈어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="tab" data-v="check">${I('check')}체크리스트 열기</button></div></div>`}
- if(day){o+=`<h2>${inTrip?'오늘 일정':'첫날 일정'} <span class="chip">${fmtD(day)}</span></h2><div class="card">${td.length?`<ul class="mini">${td.map(i=>`<li><b>${esc(i.time||'')}</b><span>${esc(itemTitle(i))}</span></li>`).join('')}</ul>`:'<div class="empty">아직 일정이 없어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="goday" data-v="${day}">${I('cal')}이날 일정 자세히</button></div></div>`}
+ if(day){o+=`<h2>${inTrip?'오늘 일정':'첫날 일정'} <span class="chip">${fmtD(day)}</span></h2><div class="card">${wxHtml(day)}${td.length?`<ul class="mini" style="margin-top:6px">${td.map(i=>`<li><b>${esc(i.time||'')}</b><span>${esc(itemTitle(i))}</span></li>`).join('')}</ul>`:'<div class="empty">아직 일정이 없어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="goday" data-v="${day}">${I('cal')}이날 일정 자세히</button></div></div>`}
  if(nf&&!past)o+=`<h2>다가오는 항공편</h2>`+flightCard(nf);
  if(h&&!past)o+=`<h2>${inTrip?'오늘 밤 숙소':'첫 숙소'}</h2>`+hotelCard(h);
  if(D.expenses.length&&!past){const s=settle();o+=`<h2>경비</h2><div class="card"><div class="lbl">지금까지 쓴 돈</div><div class="big">${won(s.total)}</div><div class="memo">${s.T.length?`송금 ${s.T.length}건이면 정산 끝`:'정산할 금액 없음'}</div><div class="row"><button class="btn wide" type="button" data-act="tab" data-v="money">${I('wallet')}정산 보기</button></div></div>`}
@@ -320,7 +344,7 @@ function renderPlan(){const dl=days(),t=today();
  const d=ui.day,real=d!=='none',n=dl.indexOf(d)+1,its=sorted().filter(i=>dk(i)===d),h=real?hotelOn(d):null,dm=real?D.dayMemos[d]:'';
  const U=units(its);const st=[];U.map(chosenOf).filter(Boolean).forEach(i=>(i.kind==='move'?[res(i.from,d),res(i.to,d)]:[itemRes(i)]).forEach(r=>{if(r&&(!st.length||st[st.length-1].q!==r.q))st.push(r)}));
  let o=`<div class="days" id="days">${dl.map((x,k)=>`<button type="button" data-act="day" data-v="${x}" aria-current="${x===d}"><b>${x==='none'?'미정':'Day '+(k+1)}</b><small>${x==='none'?'날짜 없음':fmtD(x)}</small></button>`).join('')}</div>`;
- o+=`<div class="card"><div class="top"><div><div class="lbl">${real?`Day ${n}${d===t?' · 오늘':''}`:'날짜를 정하지 않은 일정'}</div><div class="big">${fmtD(d)}</div></div>${real?`<button class="ed" type="button" data-act="daymemo" aria-label="이날 메모">${I('note')}</button>`:''}</div>${h?`<div class="sub">${I('bed')}${esc(h.name)}</div>`:''}${memo(dm)}<div class="row">${st.length>1?L(mRoute(st),'go','route',`하루 동선 (${Math.min(st.length,10)}곳)`):''}${h?L(mPlace(res(h.name)),'','bed','숙소 지도'):''}</div>${st.length>2?'<div class="hint">여러 곳을 잇는 동선은 구글맵 정책상 차량 기준으로 열려요. 대중교통은 각 이동 카드의 길찾기를 쓰세요.</div>':''}</div>`;
+ o+=`<div class="card"><div class="top"><div><div class="lbl">${real?`Day ${n}${d===t?' · 오늘':''}`:'날짜를 정하지 않은 일정'}</div><div class="big">${fmtD(d)}</div></div>${real?`<button class="ed" type="button" data-act="daymemo" aria-label="이날 메모">${I('note')}</button>`:''}</div>${wxHtml(real?d:'')}${h?`<div class="sub">${I('bed')}${esc(h.name)}</div>`:''}${memo(dm)}<div class="row">${st.length>1?L(mRoute(st),'go','route',`하루 동선 (${Math.min(st.length,10)}곳)`):''}${h?L(mPlace(res(h.name)),'','bed','숙소 지도'):''}</div>${st.length>2?'<div class="hint">여러 곳을 잇는 동선은 구글맵 정책상 차량 기준으로 열려요. 대중교통은 각 이동 카드의 길찾기를 쓰세요.</div>':''}</div>`;
  o+=`<form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
   const st0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.from,d):itemRes(i)},en0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.to,d):itemRes(i)};
@@ -442,7 +466,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20b';
+const APP_VER='2026-12-20c';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
