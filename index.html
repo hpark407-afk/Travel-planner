@@ -174,7 +174,8 @@ const ML=Object.fromEntries(MODES);
 const CATS=['관광','식당','카페','쇼핑','교통','참고','기타'];
 const XCATS=['식사','교통','숙소','관광','쇼핑','기타'];
 const GROUPS=['할 일','준비물'];
-const LOC={"가오슝공항": "高雄國際機場", "가오슝국제공항": "高雄國際機場", "가오슝역": "高雄車站", "타이난역": "臺南車站", "미려도역": "美麗島站", "첸진역": "前金站", "중앙공원역": "中央公園站", "서우산동물원": "壽山動物園", "서우산": "壽山", "리우허야시장": "六合夜市", "보얼예술특구": "駁二藝術特區", "치진섬": "旗津", "치진": "旗津", "치진해변": "旗津海水浴場", "구산페리선착장": "鼓山輪渡站", "연지담": "蓮池潭", "용호탑": "龍虎塔", "루이펑야시장": "瑞豐夜市", "까르푸": "家樂福", "까르푸쇼핑": "家樂福", "아이허": "愛河", "아이허강": "愛河", "드림몰": "夢時代購物中心", "85빌딩": "高雄85大樓", "가오슝85빌딩": "高雄85大樓", "타구영국영사관": "打狗英國領事館", "영국영사관": "打狗英國領事館", "시즈완": "西子灣", "서자만": "西子灣", "신굴강": "新堀江", "신쿠장": "新堀江", "웨이우잉": "衛武營國家藝術文化中心", "중앙공원": "中央公園", "가오슝시립미술관": "高雄市立美術館", "불광산": "佛光山", "불타기념관": "佛陀紀念館", "빛의돔": "光之穹頂", "타이난공자묘": "臺南孔廟", "공자묘": "臺南孔廟", "안평고보": "安平古堡", "안핑고보": "安平古堡", "안평수옥": "安平樹屋", "안핑트리하우스": "安平樹屋", "적감루": "赤崁樓", "츠칸러우": "赤崁樓", "신농가": "神農街", "선농가": "神農街", "신농제": "神農街", "화원야시장": "花園夜市", "대동야시장": "大東夜市", "국화가": "國華街", "정흥가": "正興街", "하야시백화점": "林百貨", "린백화점": "林百貨", "치메이박물관": "奇美博物館", "쓰차오녹색터널": "四草綠色隧道", "사초녹색터널": "四草綠色隧道"};
+const CITY_EN={"서울": "Seoul", "부산": "Busan", "제주": "Jeju", "가오슝": "Kaohsiung", "타이난": "Tainan", "타이베이": "Taipei", "타이중": "Taichung", "도쿄": "Tokyo", "오사카": "Osaka", "교토": "Kyoto", "후쿠오카": "Fukuoka", "삿포로": "Sapporo", "오키나와": "Okinawa", "나하": "Naha", "나고야": "Nagoya", "홍콩": "Hong Kong", "마카오": "Macau", "상하이": "Shanghai", "베이징": "Beijing", "방콕": "Bangkok", "치앙마이": "Chiang Mai", "푸켓": "Phuket", "다낭": "Da Nang", "하노이": "Hanoi", "호치민": "Ho Chi Minh City", "나트랑": "Nha Trang", "푸꾸옥": "Phu Quoc", "세부": "Cebu", "마닐라": "Manila", "보라카이": "Boracay", "싱가포르": "Singapore", "쿠알라룸푸르": "Kuala Lumpur", "코타키나발루": "Kota Kinabalu", "발리": "Bali", "괌": "Guam", "사이판": "Saipan", "코펜하겐": "Copenhagen", "오슬로": "Oslo", "베르겐": "Bergen", "플롬": "Flam", "스톡홀름": "Stockholm", "헬싱키": "Helsinki", "레이캬비크": "Reykjavik", "파리": "Paris", "런던": "London", "로마": "Rome", "밀라노": "Milan", "피렌체": "Florence", "베네치아": "Venice", "바르셀로나": "Barcelona", "마드리드": "Madrid", "리스본": "Lisbon", "프라하": "Prague", "빈": "Vienna", "부다페스트": "Budapest", "베를린": "Berlin", "뮌헨": "Munich", "프랑크푸르트": "Frankfurt", "암스테르담": "Amsterdam", "브뤼셀": "Brussels", "취리히": "Zurich", "인터라켄": "Interlaken", "이스탄불": "Istanbul", "두바이": "Dubai", "뉴욕": "New York", "로스앤젤레스": "Los Angeles", "샌프란시스코": "San Francisco", "시애틀": "Seattle", "하와이": "Honolulu", "호놀룰루": "Honolulu", "밴쿠버": "Vancouver", "토론토": "Toronto", "시드니": "Sydney", "멜버른": "Melbourne"};
+const LOC={"티볼리공원": "Tivoli Gardens", "티볼리": "Tivoli Gardens", "뉘하운": "Nyhavn", "로젠보르성": "Rosenborg Slot", "인어공주동상": "Den Lille Havfrue", "아말리엔보르궁전": "Amalienborg", "아말리엔보르": "Amalienborg", "스트뢰에": "Strøget", "크리스티안스보르궁전": "Christiansborg Slot", "크리스티안스보르": "Christiansborg Slot", "라운드타워": "Rundetårn", "룬데토른": "Rundetårn", "크리스티아니아": "Christiania", "토르발센미술관": "Thorvaldsens Museum", "카스텔레트": "Kastellet", "오슬로오페라하우스": "Operahuset Oslo", "오페라하우스": "Operahuset", "비겔란공원": "Vigelandsparken", "비겔란조각공원": "Vigelandsparken", "뭉크미술관": "MUNCH", "아케르스후스요새": "Akershus festning", "칼요한스거리": "Karl Johans gate", "오슬로시청": "Oslo rådhus", "국립미술관": "Nasjonalmuseet", "홀멘콜렌": "Holmenkollen", "바사박물관": "Vasamuseet", "감라스탄": "Gamla stan", "스톡홀름시청": "Stockholms stadshus", "헬싱키대성당": "Helsingin tuomiokirkko", "수오멘린나": "Suomenlinna","가오슝공항": "高雄國際機場", "가오슝국제공항": "高雄國際機場", "가오슝역": "高雄車站", "타이난역": "臺南車站", "미려도역": "美麗島站", "첸진역": "前金站", "중앙공원역": "中央公園站", "서우산동물원": "壽山動物園", "서우산": "壽山", "리우허야시장": "六合夜市", "보얼예술특구": "駁二藝術特區", "치진섬": "旗津", "치진": "旗津", "치진해변": "旗津海水浴場", "구산페리선착장": "鼓山輪渡站", "연지담": "蓮池潭", "용호탑": "龍虎塔", "루이펑야시장": "瑞豐夜市", "까르푸": "家樂福", "까르푸쇼핑": "家樂福", "아이허": "愛河", "아이허강": "愛河", "드림몰": "夢時代購物中心", "85빌딩": "高雄85大樓", "가오슝85빌딩": "高雄85大樓", "타구영국영사관": "打狗英國領事館", "영국영사관": "打狗英國領事館", "시즈완": "西子灣", "서자만": "西子灣", "신굴강": "新堀江", "신쿠장": "新堀江", "웨이우잉": "衛武營國家藝術文化中心", "중앙공원": "中央公園", "가오슝시립미술관": "高雄市立美術館", "불광산": "佛光山", "불타기념관": "佛陀紀念館", "빛의돔": "光之穹頂", "타이난공자묘": "臺南孔廟", "공자묘": "臺南孔廟", "안평고보": "安平古堡", "안핑고보": "安平古堡", "안평수옥": "安平樹屋", "안핑트리하우스": "安平樹屋", "적감루": "赤崁樓", "츠칸러우": "赤崁樓", "신농가": "神農街", "선농가": "神農街", "신농제": "神農街", "화원야시장": "花園夜市", "대동야시장": "大東夜市", "국화가": "國華街", "정흥가": "正興街", "하야시백화점": "林百貨", "린백화점": "林百貨", "치메이박물관": "奇美博物館", "쓰차오녹색터널": "四草綠色隧道", "사초녹색터널": "四草綠色隧道"};
 const nk=x=>String(x||'').replace(/\s+/g,'');
 const localOf=(o,name)=>o&&o.local||LOC[nk(name)]||(name&&D.places.find(p=>p.name===name&&p.local)||{}).local||'';
 const locBtn=(t,ko,sub)=>t&&t!==ko?`<button class="loc" type="button" data-act="showloc" data-t="${esc(t)}" data-k="${esc(ko||'')}" data-s="${esc(sub||'')}">${esc(t)}</button>`:'';
@@ -227,7 +228,7 @@ function ctx(date){const d=date&&date!=='none'?date:'';const h=d?hotelOn(d):null
 /* ── 날씨 (Open-Meteo, 키 없음) : 그날 묵는 도시의 16일 예보 ── */
 const WMO=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['☁️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['🌨️','눈']:c<=82?['🌦️','소나기']:c<=86?['🌨️','눈']:['⛈️','뇌우'];
 let WX=store.get('tp5-wx2')||{};const wxBusy={};
-async function geo(city){const c=store.get('tp5-geo')||{};if(c[city]&&c[city].tz)return c[city];
+async function geo(city0){const city=CITY_EN[nk(city0)]||CITY_EN[city0]||city0;const c=store.get('tp5-geo')||{};if(c[city]&&c[city].tz)return c[city];
  for(const n of [city,...city.split(/\s+/).reverse()].filter((x,i,a)=>x&&a.indexOf(x)===i)){for(const lang of ['ko','en']){try{
   const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language='+lang+'&name='+enc(n));const j=await r.json();const g=j.results&&j.results[0];
   if(g){const v={lat:g.latitude,lon:g.longitude,name:g.name,tz:g.timezone||''};c[city]=v;store.set('tp5-geo',c);return v}}catch(e){}}}return null}
@@ -255,7 +256,7 @@ function wall(tz,now){const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,ho
 const hhmm=(tz,now)=>new Intl.DateTimeFormat('ko-KR',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
 function clock(){const el=$('#clk');const has=!!cur&&!!metas[cur];const t=today(),tr=D.trip;
  const city=has?ctx(tr.start&&t>=tr.start&&t<=tr.end?t:(tr.start||t)):'';if(!city){el.hidden=true;return}
- const g=(store.get('tp5-geo')||{})[city];
+ const g=(store.get('tp5-geo')||{})[CITY_EN[city]||city];
  if(!g||!g.tz){el.hidden=true;if(!geoBusy[city]){geoBusy[city]=1;geo(city).then(v=>{if(v&&v.tz)clock()})}return}
  try{const now=new Date(),diff=Math.round((wall(g.tz,now)-wall('Asia/Seoul',now))/60000),a=Math.abs(diff),h=Math.floor(a/60),m=a%60;
   const gap=diff===0?'시차 없음':`서울보다 ${h?h+'시간':''}${m?` ${m}분`:''} ${diff<0?'느려요':'빨라요'}`;
@@ -291,7 +292,7 @@ const TZK=[['Asia/Seoul','ICN GMP PUS CJU TAE CJJ 인천 김포 김해 제주 �
 function tzOf(label){const pl=D.places.find(x=>x.name===String(label||'').trim());const txt=`${label||''} ${pl&&pl.q||''}`;const up=txt.toUpperCase();
  for(const[tz,keys]of TZK)for(const k of keys.split(' '))if(/^[A-Z]{3}$/.test(k)?new RegExp('\\b'+k+'\\b').test(up):txt.includes(k))return tz;
  const city=String(label||'').replace(/(국제)?\s*공항.*$|\s*(International\s*)?Airport.*$/i,'').trim();if(!city)return '';
- const g=(store.get('tp5-geo')||{})[city];if(g&&g.tz)return g.tz;
+ const g=(store.get('tp5-geo')||{})[CITY_EN[nk(city)]||city];if(g&&g.tz)return g.tz;
  if(!geoBusy[city]){geoBusy[city]=1;geo(city).then(v=>{if(v&&v.tz)render()})}return ''}
 const tzOff=(tz,ms)=>(wall(tz,new Date(ms))-Math.floor(ms/60000)*60000)/60000;
 function flightDur(f){const ta=tzOf(f.from),tb=tzOf(f.to);if(!ta||!tb||!f.date||!f.time||!f.arrTime)return '';
@@ -479,6 +480,8 @@ function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';try{sessionStorage
  if(!cur){render();return}
  unsub=onValue(R('data/'+cur),s=>{const raw=s.val()||{};
  ['places','hotels'].forEach(k=>Object.entries(raw[k]||{}).forEach(([id,o])=>{if(o&&typeof o==='object'&&!o.name&&Object.keys(o).every(x=>['local','city'].includes(x))){remove(R(`data/${cur}/${k}/${id}`)).catch(()=>{});delete raw[k][id]}}));
+ Object.entries(raw.hotels||{}).forEach(([id,o])=>{const en=o&&CITY_EN[nk(o.city)];if(en&&en!==o.city){set(R(`data/${cur}/hotels/${id}/city`),en).catch(()=>{});o.city=en}});
+ const mc=metas[cur]&&asArr(metas[cur].cities);if(mc&&mc.some(c=>CITY_EN[nk(c.city)])){const nc=mc.map(c=>Object.assign({},c,{city:CITY_EN[nk(c.city)]||c.city}));metas[cur].cities=nc;set(R(`meta/${cur}/cities`),clean(nc)).catch(()=>{})}
  D=fromDb(raw,metas[cur]);ready=true;store.set('tp5-cache',{cur,D});render()},onErr);render()}
 function pickDefault(){const ids=Object.keys(metas);if(!ids.length)return '';const t=today();const L=ids.map(id=>Object.assign(normTrip(metas[id]),{id}));
  const now=L.filter(m=>m.start&&m.start<=t&&(!m.end||m.end>=t));if(now.length)return now[0].id;
@@ -504,7 +507,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20i';
+const APP_VER='2026-12-20j';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
