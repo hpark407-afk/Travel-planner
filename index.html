@@ -61,7 +61,7 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .stat b{display:block;font-size:26px;font-weight:800;line-height:1.2}.stat span{font-size:14px;color:var(--sub);font-weight:600}
 .next{background:var(--sea);color:#fff;border:0}.next .lbl,.next .memo{color:#d3e9f1}.next .btn{background:#fff;color:var(--sea)}
 .mini{list-style:none;margin:0;padding:0}.mini li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}.mini li:first-child{border:0}
-.mini b{font-weight:750}
+.mini b{font-weight:750}.mini li.one{grid-template-columns:minmax(0,1fr)}
 .fly,.stay{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:16px 0 12px}
 .r{text-align:right}.ap{font-size:17px;color:var(--sub);font-weight:600}.mid{color:var(--acc)}.mid .i{width:28px;height:28px}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0}
@@ -368,7 +368,7 @@ function renderHome(){const now=new Date(),nowS=ds(now)+'T'+hm(now),t=ds(now),tr
  if(nx&&!past){let btn='';if(nx.kind==='move'){const a=res(nx.from,nx.date),b=res(nx.to,nx.date);if(a&&b)btn=L(mDir(a,b,nx.mode),'','route','길찾기')}else{const p=itemRes(nx);if(p)btn=L(mPlace(p),'','pin','지도')}
   o+=`<div class="card next"><div class="lbl">다음 일정 · ${fmtD(nx.date)} ${esc(nx.time||'')}</div><div class="big2" style="margin-top:4px">${esc(itemTitle(nx))}</div>${memo(nx.memo||nx.note)}<div class="row">${btn}</div></div>`}
  if(todo.length&&!past){const pct=Math.round((todo.length-left.length)/todo.length*100);
-  o+=`<h2>출발 전 할 일 <span class="chip">${todo.length-left.length}/${todo.length}</span></h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div>${left.length?`<ul class="mini" style="margin-top:8px">${left.slice(0,3).map(c=>`<li><b>${c.due?fmtD(c.due).split(' ')[0]:'·'}</b><span>${esc(c.text)}</span></li>`).join('')}</ul>`:'<div class="memo">모두 끝냈어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="tab" data-v="check">${I('check')}체크리스트 열기</button></div></div>`}
+  o+=`<h2>출발 전 할 일 <span class="chip">${todo.length-left.length}/${todo.length}</span></h2><div class="card"><div class="bar"><i style="width:${pct}%"></i></div>${left.length?`<ul class="mini" style="margin-top:8px">${left.slice(0,3).map(c=>c.due?`<li><b>${fmtD(c.due).split(' ')[0]}</b><span>${esc(c.text)}</span></li>`:`<li class="one"><span>${esc(c.text)}</span></li>`).join('')}</ul>`:'<div class="memo">모두 끝냈어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="tab" data-v="check">${I('check')}체크리스트 열기</button></div></div>`}
  if(day){o+=`<h2>${inTrip?'오늘 일정':'첫날 일정'} <span class="chip">${fmtD(day)}</span></h2><div class="card">${wxHtml(day)}${td.length?`<ul class="mini" style="margin-top:6px">${td.map(i=>`<li><b>${esc(i.time||'')}</b><span>${esc(itemTitle(i))}</span></li>`).join('')}</ul>`:'<div class="empty">아직 일정이 없어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="goday" data-v="${day}">${I('cal')}이날 일정 자세히</button></div></div>`}
  if(nf&&!past)o+=`<h2>다가오는 항공편</h2>`+flightCard(nf);
  if(h&&!past)o+=`<h2>${inTrip?'오늘 밤 숙소':'첫 숙소'}</h2>`+hotelCard(h);
@@ -509,7 +509,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20l';
+const APP_VER='2026-12-20m';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
