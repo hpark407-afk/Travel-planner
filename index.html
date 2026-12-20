@@ -25,7 +25,7 @@ header{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-
 .menu{background:#fff;color:var(--sea);border:0;border-radius:14px;min-height:46px;padding:0 16px 0 12px;display:flex;gap:8px;align-items:center;font-size:17px;font-weight:750;cursor:pointer}
 .menu .i{width:24px;height:24px}
 .drawer{position:fixed;inset:0;z-index:12}.drawer[hidden]{display:none}
-.dpanel{position:absolute;top:0;bottom:0;left:0;width:min(88vw,380px);background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));box-shadow:8px 0 30px rgba(0,0,0,.25);animation:slidein .22s ease-out}
+.dpanel{position:absolute;top:0;bottom:0;left:0;width:min(88vw,380px);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));box-shadow:8px 0 30px rgba(0,0,0,.25);animation:slidein .22s ease-out}
 @keyframes slidein{from{transform:translateX(-100%)}}
 .dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.dhead h3{font-size:24px;font-weight:800;margin:0}
 .gear{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;display:flex;gap:6px;align-items:center;font-size:16px;font-weight:650;cursor:pointer}
@@ -124,7 +124,7 @@ nav button{background:none;border:0;min-height:66px;display:flex;flex-direction:
 nav button[aria-current=true]{color:var(--acc)}nav .i{width:26px;height:26px}
 .sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
-.panel{overflow-x:hidden;position:relative;background:var(--card);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+.panel{position:relative;background:var(--card);width:100%;max-width:720px;max-height:92vh;max-height:92dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
 .panel h3{font-size:23px;font-weight:750;margin:0 0 6px}
 .f{display:block;margin:14px 0}.f[hidden]{display:none}.f>span{display:block;font-size:15px;font-weight:650;color:var(--sub);margin-bottom:6px}
 .f input:not([type=radio]):not([type=checkbox]),.f select,.f textarea{width:100%;font-size:18px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-height:52px}
@@ -512,7 +512,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20o';
+const APP_VER='2026-12-20p';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -596,6 +596,11 @@ function field([k,l,t,x],v){const a=`name="${k}" id="f-${k}"`;let i;
  return `<label class="f" data-k="${k}"><span>${l}</span>${i}</label>`}
 const ratesText=r=>Object.entries(r||{}).map(([k,v])=>`${k} ${v}`).join(', ');
 const parseRates=s=>{const o={};String(s||'').replace(/([A-Za-z]{3})\s*[=:]?\s*([\d.,]+)/g,(m,c,v)=>{o[c.toUpperCase()]=+v.replace(/,/g,'')||0});return o};
+let lockY=null;
+function syncLock(){const open=['#sheet','#drawer','#viewer','#cfm'].some(x=>{const e=$(x);return e&&!e.hidden});const b=document.body;
+ if(open&&lockY===null){lockY=window.scrollY;b.style.position='fixed';b.style.top=-lockY+'px';b.style.left='0';b.style.right='0'}
+ else if(!open&&lockY!==null){b.style.position='';b.style.top='';b.style.left='';b.style.right='';window.scrollTo(0,lockY);lockY=null}}
+new MutationObserver(syncLock).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 function showSheet(h){$('#sf').innerHTML=h;$('#sheet').hidden=false;$('#sf').scrollTop=0}
 // 1430·930·9·14:30·9.30 → 14:30 / 09:30 / 09:00. 잘못된 값이면 null
 function normTime(v){v=String(v||'').trim();if(!v)return '';let h,m;const c=v.match(/^(\d{1,2})\s*[:.시h]\s*(\d{0,2})/i);
