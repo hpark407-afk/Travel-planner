@@ -217,8 +217,8 @@ function ctx(date){const d=date&&date!=='none'?date:'';const h=d?hotelOn(d):null
  const c=d&&D.trip.cities.find(x=>x.from&&x.to&&x.from<=d&&d<=x.to);if(c&&c.city)return c.city;
  return D.trip.area||(D.trip.cities[0]||{}).city||''}
 /* ── 날씨 (Open-Meteo, 키 없음) : 그날 묵는 도시의 16일 예보 ── */
-const WMO=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['🌫️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['🌨️','눈']:c<=82?['🌦️','소나기']:c<=86?['🌨️','눈']:['⛈️','뇌우'];
-let WX=store.get('tp5-wx')||{};const wxBusy={};
+const WMO=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['☁️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['🌨️','눈']:c<=82?['🌦️','소나기']:c<=86?['🌨️','눈']:['⛈️','뇌우'];
+let WX=store.get('tp5-wx2')||{};const wxBusy={};
 async function geo(city){const c=store.get('tp5-geo')||{};if(c[city])return c[city];
  for(const n of [city,...city.split(/\s+/).reverse()].filter((x,i,a)=>x&&a.indexOf(x)===i)){for(const lang of ['ko','en']){try{
   const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language='+lang+'&name='+enc(n));const j=await r.json();const g=j.results&&j.results[0];
@@ -226,10 +226,12 @@ async function geo(city){const c=store.get('tp5-geo')||{};if(c[city])return c[ci
 const wxStale=w=>!w||Date.now()-w.at>(w.err==='net'?6e5:w.err?864e5:108e5);
 async function loadWx(city){if(wxBusy[city]||!wxStale(WX[city]))return;wxBusy[city]=1;
  try{const g=await geo(city);if(!g){WX[city]={err:'nf',at:Date.now()};return}
-  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`);const j=await r.json();const D0=j.daily||{};const days={};
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=weather_code&timezone=auto&forecast_days=16`);const j=await r.json();const D0=j.daily||{};const days={};
   (D0.time||[]).forEach((d,i)=>days[d]={c:D0.weather_code[i],hi:D0.temperature_2m_max[i],lo:D0.temperature_2m_min[i],p:D0.precipitation_probability_max?D0.precipitation_probability_max[i]:null});
+  const H=j.hourly||{};const byDay={};(H.time||[]).forEach((t,i)=>{const h=+t.slice(11,13);if(h>=9&&h<=18){const d=t.slice(0,10);(byDay[d]=byDay[d]||[]).push(H.weather_code[i])}});
+  Object.entries(byDay).forEach(([d,a])=>{if(!days[d])return;const n={};a.forEach(c=>n[c]=(n[c]||0)+1);days[d].c=+Object.entries(n).sort((x,y)=>y[1]-x[1]||x[0]-y[0])[0][0]});
   WX[city]={at:Date.now(),days}}catch(e){WX[city]={err:'net',at:Date.now()}}
- finally{wxBusy[city]=0;store.set('tp5-wx',WX);render()}}
+ finally{wxBusy[city]=0;store.set('tp5-wx2',WX);render()}}
 function wxHtml(date){if(!date||date==='none')return '';const city=ctx(date);if(!city)return '';
  const diff=Math.round((pd(date)-pd(today()))/864e5);if(diff<0)return '';
  if(diff>15){const from=pd(date);from.setDate(from.getDate()-15);return `<div class="wx muted">날씨 예보는 ${fmtD(ds(from))}부터 나와요</div>`}
@@ -466,7 +468,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20c';
+const APP_VER='2026-12-20d';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
