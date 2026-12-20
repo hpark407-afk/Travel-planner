@@ -18,7 +18,7 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit;letter-s
 .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 34px}
+header{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 22px}
 .hw{max-width:720px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center}
 .hb{grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:space-between}
 #st{font-size:14px;font-weight:500;opacity:.8;margin-top:4px}
@@ -35,7 +35,7 @@ h1 small{font-size:14px;font-weight:650;background:rgba(255,255,255,.18);border-
 .dday{background:var(--acc);border-radius:18px;padding:10px 16px;text-align:center;font-weight:800;font-size:28px;line-height:1.05;letter-spacing:-.02em}
 .dday small{display:block;font-size:13px;font-weight:650;opacity:.95;margin-bottom:3px;letter-spacing:0}
 
-main{max-width:720px;margin:-18px auto 0;padding:0 14px}
+main{max-width:720px;margin:14px auto 0;padding:0 14px}
 h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .card{background:var(--card);border-radius:20px;padding:18px;margin:12px 0;border:1px solid var(--line)}
 .lbl{font-size:15px;color:var(--sub);font-weight:600}
@@ -509,7 +509,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20m';
+const APP_VER='2026-12-20n';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
