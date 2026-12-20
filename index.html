@@ -280,9 +280,20 @@ function kv(list){const x=list.filter(e=>e[1]);if(!x.length)return '';return `<d
 const cityName=id=>{const c=D.trip.cities.find(x=>x.id===id);return c?c.city:''};
 
 /* ── 카드 ── */
-function flightCard(f){const a=res(f.from),b=res(f.to);const h=f.arrDate?D.hotels.find(x=>x.inn===f.arrDate):null;
+/* ── 공항 시간대: IATA 코드·지명 → 시간대, 없으면 도시 이름으로 찾아봄 ── */
+const TZK=[['Asia/Seoul','ICN GMP PUS CJU TAE CJJ 인천 김포 김해 제주 대구 청주 서울 부산'],['Asia/Taipei','TPE TSA KHH RMQ TNN 타이베이 타오위안 송산 가오슝 타이중 타이난 대만'],['Asia/Tokyo','NRT HND KIX ITM FUK CTS OKA NGO KOJ SDJ 도쿄 나리타 하네다 오사카 간사이 후쿠오카 삿포로 신치토세 오키나와 나하 나고야 일본'],['Asia/Hong_Kong','HKG 홍콩'],['Asia/Macau','MFM 마카오'],['Asia/Shanghai','PEK PKX PVG SHA CAN SZX TAO 베이징 상하이 광저우 선전 칭다오 중국'],['Asia/Bangkok','BKK DMK CNX HKT 방콕 치앙마이 푸켓 태국'],['Asia/Ho_Chi_Minh','SGN HAN DAD CXR PQC 호치민 하노이 다낭 나트랑 깜란 푸꾸옥 베트남'],['Asia/Manila','MNL CEB CRK 마닐라 세부 클라크 필리핀'],['Asia/Singapore','SIN 싱가포르 창이'],['Asia/Kuala_Lumpur','KUL BKI 쿠알라룸푸르 코타키나발루'],['Asia/Makassar','DPS 발리 덴파사르'],['Asia/Jakarta','CGK 자카르타'],['Pacific/Guam','GUM 괌'],['Pacific/Saipan','SPN 사이판'],['Asia/Dubai','DXB 두바이'],['Asia/Qatar','DOH 도하'],['Europe/Istanbul','IST 이스탄불'],['Europe/Helsinki','HEL 헬싱키'],['Europe/Copenhagen','CPH 코펜하겐 카스트루프'],['Europe/Oslo','OSL 오슬로'],['Europe/Stockholm','ARN 스톡홀름'],['Europe/Paris','CDG ORY 파리'],['Europe/London','LHR LGW 런던'],['Europe/Berlin','FRA MUC BER 프랑크푸르트 뮌헨 베를린'],['Europe/Amsterdam','AMS 암스테르담'],['Europe/Rome','FCO MXP 로마 밀라노'],['Europe/Madrid','MAD BCN 마드리드 바르셀로나'],['Europe/Zurich','ZRH 취리히'],['Europe/Vienna','VIE 빈'],['Europe/Prague','PRG 프라하'],['America/New_York','JFK EWR 뉴욕'],['America/Los_Angeles','LAX SFO SEA 로스앤젤레스 샌프란시스코 시애틀'],['America/Vancouver','YVR 밴쿠버'],['Australia/Sydney','SYD 시드니']];
+function tzOf(label){const pl=D.places.find(x=>x.name===String(label||'').trim());const txt=`${label||''} ${pl&&pl.q||''}`;const up=txt.toUpperCase();
+ for(const[tz,keys]of TZK)for(const k of keys.split(' '))if(/^[A-Z]{3}$/.test(k)?new RegExp('\\b'+k+'\\b').test(up):txt.includes(k))return tz;
+ const city=String(label||'').replace(/(국제)?\s*공항.*$|\s*(International\s*)?Airport.*$/i,'').trim();if(!city)return '';
+ const g=(store.get('tp5-geo')||{})[city];if(g&&g.tz)return g.tz;
+ if(!geoBusy[city]){geoBusy[city]=1;geo(city).then(v=>{if(v&&v.tz)render()})}return ''}
+const tzOff=(tz,ms)=>(wall(tz,new Date(ms))-Math.floor(ms/60000)*60000)/60000;
+function flightDur(f){const ta=tzOf(f.from),tb=tzOf(f.to);if(!ta||!tb||!f.date||!f.time||!f.arrTime)return '';
+ const u=(d,t,tz)=>{const[y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);const loc=Date.UTC(y,m-1,dd,h,mi);return loc-tzOff(tz,loc)*60000};
+ try{let d=(u(f.arrDate||f.date,f.arrTime,tb)-u(f.date,f.time,ta))/60000;if(!f.arrDate&&d<=0)d+=1440;if(d<=0||d>2880)return '';const h=Math.floor(d/60),m=Math.round(d%60);return h?`${h}시간${m?` ${m}분`:''}`:`${m}분`}catch(e){return ''}}
+function flightCard(f){const a=res(f.from),b=res(f.to);const fdu=flightDur(f);const h=f.arrDate?D.hotels.find(x=>x.inn===f.arrDate):null;
  return `<div class="card"><div class="top"><div><div class="lbl">${esc(f.airline||'항공편')}</div><div class="t">${esc(f.code||'편명 미입력')}</div></div><span class="chip">${fmtD(f.date)}</span>${edBtn('flight',f.id)}</div>
- <div class="fly"><div><div class="big">${esc(f.time||'--:--')}</div><div class="ap">${esc(f.from)}</div></div><div class="mid">${I('plane')}</div><div class="r"><div class="big">${esc(f.arrTime||'--:--')}</div><div class="ap">${esc(f.to)}${f.arrDate&&f.arrDate!==f.date?' · '+fmtD(f.arrDate):''}</div></div></div>
+ <div class="fly"><div><div class="big">${esc(f.time||'--:--')}</div><div class="ap">${esc(f.from)}</div></div><div class="mid dm">${fdu?`<span class="dur">${fdu}</span>`:''}${I('plane')}</div><div class="r"><div class="big">${esc(f.arrTime||'--:--')}</div><div class="ap">${esc(f.to)}${f.arrDate&&f.arrDate!==f.date?' · '+fmtD(f.arrDate):''}</div></div></div>
  ${kv([['예약번호',f.booking,1],['좌석',f.seat]])}${memo(f.memo)}
  <div class="row">${b&&h?L(mDir(b,res(h.name),'transit'),'go','route','도착 공항 → 숙소'):''}${a?L(mPlace(a),'','pin','출발 공항'):''}${f.code?L('https://www.google.com/search?q='+enc(f.code+' flight status'),'ghost','search','운항 조회'):''}${L(f.url,'ghost','link','예약 페이지')}${pdfBtn('flight',f)}</div></div>`}
 
@@ -485,7 +496,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20f';
+const APP_VER='2026-12-20g';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
