@@ -91,6 +91,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .gopt{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}.grp .lbl+.gopt{border-top:0;margin-top:10px;padding-top:0}
 .gopt.off{opacity:.5}.grp .row{align-items:center}.chip.ok{background:var(--ok);color:#fff;align-self:center}
 .wx{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:17px;font-weight:600}.wx .wi{font-size:26px;line-height:1}.wx.muted{color:var(--sub);font-size:15px;font-weight:500}
+.mid.dm{display:flex;flex-direction:column;align-items:center;gap:0}.dur{font-size:15px;color:var(--sub);font-weight:650;white-space:nowrap;line-height:1.2}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
 .route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
@@ -272,9 +273,11 @@ function flightCard(f){const a=res(f.from),b=res(f.to);const h=f.arrDate?D.hotel
  ${kv([['예약번호',f.booking,1],['좌석',f.seat]])}${memo(f.memo)}
  <div class="row">${b&&h?L(mDir(b,res(h.name),'transit'),'go','route','도착 공항 → 숙소'):''}${a?L(mPlace(a),'','pin','출발 공항'):''}${f.code?L('https://www.google.com/search?q='+enc(f.code+' flight status'),'ghost','search','운항 조회'):''}${L(f.url,'ghost','link','예약 페이지')}${pdfBtn('flight',f)}</div></div>`}
 
-function transitCard(t){const a=res(t.from,t.date),b=res(t.to,t.date);
+// 같은 시간대 기준 소요 시간 (도착이 더 이르면 다음날로 봄)
+function durTxt(a,b){const m=x=>{const r=/^(\d{1,2}):(\d{2})$/.exec(x||'');return r?+r[1]*60+ +r[2]:null};let x=m(a),y=m(b);if(x==null||y==null)return '';let d=y-x;if(d<=0)d+=1440;const h=Math.floor(d/60),mm=d%60;return h?`${h}시간${mm?` ${mm}분`:''}`:`${mm}분`}
+function transitCard(t){const du=durTxt(t.time,t.arrTime);const a=res(t.from,t.date),b=res(t.to,t.date);
  return `<div class="card"><div class="top"><div><div class="lbl">${esc(TTL[t.type]||'교통')}${t.company?` · ${esc(t.company)}`:''}</div><div class="t">${esc(t.name||t.code||`${t.from||'?'} → ${t.to||'?'}`)}</div></div><span class="chip">${fmtD(t.date)}</span>${edBtn('transit',t.id)}</div>
- <div class="fly"><div><div class="big">${esc(t.time||'--:--')}</div><div class="ap">${esc(t.from)}</div></div><div class="mid">${I('arrow')}</div><div class="r"><div class="big">${esc(t.arrTime||'--:--')}</div><div class="ap">${esc(t.to)}</div></div></div>
+ <div class="fly"><div><div class="big">${esc(t.time||'--:--')}</div><div class="ap">${esc(t.from)}</div></div><div class="mid dm">${du?`<span class="dur">${du}</span>`:''}${I('arrow')}</div><div class="r"><div class="big">${esc(t.arrTime||'--:--')}</div><div class="ap">${esc(t.to)}</div></div></div>
  ${kv([['예약번호',t.booking,1],['좌석',t.seat],['열차·버스 번호',t.name?t.code:'']])}${memo(t.memo)}
  <div class="row">${pdfBtn('transit',t,'예약권 보기')}${a?L(mPlace(a),'','pin','출발 위치'):''}${a&&b?L(mDir(a,b,'transit'),'','route','구간 길찾기'):''}${L(t.url,'ghost','link','예약 페이지')}</div></div>`}
 function hotelCard(h){const n=nights(h.inn,h.out);const fl=D.flights.find(f=>f.arrDate===h.inn);const me=res(h.name);const im=asArr(h.images).filter(s=>/^data:image\//.test(s));
@@ -468,7 +471,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20d';
+const APP_VER='2026-12-20e';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
