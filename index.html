@@ -365,7 +365,6 @@ function renderHome(){const now=new Date(),nowS=ds(now)+'T'+hm(now),t=ds(now),tr
  const todo=D.checks.filter(c=>c.group!=='준비물'),left=todo.filter(c=>!c.done);
  let o='';
  if(past){const s=settle();o+=`<div class="card next" style="margin-top:20px"><div class="lbl">지난 여행 기록</div><div class="big2" style="margin-top:4px">${fmtY(tr.start)} – ${fmtY(tr.end)} · ${nights(tr.start,tr.end)}박</div>${tr.cities.length?`<div class="memo">${esc(tr.cities.map(c=>c.city).filter(Boolean).join(' · '))}</div>`:''}<div class="memo">총 지출 ${won(s.total)}${s.T.length?` · 정산 남음 ${s.T.length}건`:''}</div></div>`}
- o+=`<div class="stats">${[[D.flights.length,'항공편'],[tn,'숙박'],[D.items.length,'일정'],[D.places.length,'장소']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
  if(nx&&!past){let btn='';if(nx.kind==='move'){const a=res(nx.from,nx.date),b=res(nx.to,nx.date);if(a&&b)btn=L(mDir(a,b,nx.mode),'','route','길찾기')}else{const p=itemRes(nx);if(p)btn=L(mPlace(p),'','pin','지도')}
   o+=`<div class="card next"><div class="lbl">다음 일정 · ${fmtD(nx.date)} ${esc(nx.time||'')}</div><div class="big2" style="margin-top:4px">${esc(itemTitle(nx))}</div>${memo(nx.memo||nx.note)}<div class="row">${btn}</div></div>`}
  if(todo.length&&!past){const pct=Math.round((todo.length-left.length)/todo.length*100);
@@ -510,7 +509,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-20k';
+const APP_VER='2026-12-20l';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
