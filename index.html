@@ -475,7 +475,7 @@ function renderNotes(){const L=[...D.notes].sort((a,b)=>(b.at||0)-(a.at||0));
 const TABS=[['home','홈','home'],['plan','일정','cal'],['book','예약','plane'],['place','장소','pin'],['check','체크','check'],['money','정산','wallet'],['memo','메모','note']];
 /* 한 줄로 보여야 하는 글씨: 넘치면 글자 크기를 줄여서 한 줄에 맞춤 (최소 60%) */
 const FIT='#ttl,.next .big2,.card .t,.route,.ap,.mini li span,.stops .nm,.kv dd,.tr span,.ex .t';
-function fitOne(e){e.style.fontSize='';e.style.whiteSpace='nowrap';const w=e.clientWidth;if(!w)return;let sz=parseFloat(getComputedStyle(e).fontSize);const min=sz*.6;
+function fitOne(e){e.style.fontSize='';e.style.whiteSpace='nowrap';const w=e.clientWidth;if(!w)return;let sz=parseFloat(getComputedStyle(e).fontSize);const min=sz*(e.id==='ttl'?.7:.85);
  while(e.scrollWidth>w+1&&sz>min){sz-=1;e.style.fontSize=sz+'px'}if(e.scrollWidth>w+1)e.style.whiteSpace=''}
 function fitAll(){document.querySelectorAll(FIT).forEach(fitOne)}
 addEventListener('resize',()=>{clearTimeout(fitAll._t);fitAll._t=setTimeout(fitAll,150)});
@@ -551,7 +551,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21j';
+const APP_VER='2026-12-21k';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
