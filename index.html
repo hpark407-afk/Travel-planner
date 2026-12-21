@@ -77,9 +77,14 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .hint{font-size:15px;color:var(--sub);margin-top:8px}
 .it{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px}
 .tm{font-size:19px;font-weight:750;padding-top:22px;text-align:right;letter-spacing:-.02em}
-.hop{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;text-decoration:none;color:var(--sea);margin:2px 0}
-.hop span:first-child{justify-self:end;width:2px;height:28px;margin-right:12px;background:repeating-linear-gradient(var(--sub) 0 4px,transparent 4px 8px)}
-.hop span:last-child{justify-self:start;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:650;min-height:32px;padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}.hop span:last-child svg{width:16px;height:16px}
+.hop{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;text-decoration:none;color:var(--acc);margin:0}
+.hop span:first-child{display:none}
+.hop span:last-child{grid-column:2;justify-self:start;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;min-height:48px;padding-left:12px}
+.hop span:last-child i{position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid color-mix(in srgb,var(--acc) 55%,transparent);flex:none}
+.hop span:last-child i::before,.hop span:last-child i::after{content:"";position:absolute;left:50%;width:0;height:9px;border-left:2px dotted color-mix(in srgb,var(--acc) 50%,transparent);transform:translateX(-50%)}
+.hop span:last-child i::before{bottom:100%;margin-bottom:1px}.hop span:last-child i::after{top:100%;margin-top:1px}
+.hop span:last-child svg{width:15px;height:15px}.hop span:last-child b{font-weight:500;font-size:17px;margin-left:-3px;opacity:.7}
+.hop:active span:last-child{opacity:.6}
 @media (prefers-color-scheme:dark){.hop{color:#f0a37f}}
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;max-width:520px;margin:auto;background:var(--acc);color:#fff;border:0;border-radius:16px;min-height:54px;font-size:17px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 :root{--z:.9}
@@ -393,7 +398,7 @@ function renderPlan(){const dl=days(),t=today();
  o+=`<form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
   const st0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.from,d):itemRes(i)},en0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.to,d):itemRes(i)};
-  const hop=(a,b,txt)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span>${I('route')}${txt||'길찾기'}</span></a>`:'';
+  const hop=(a,b,txt)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span><i>${I('route')}</i>${txt||'길찾기'}<b>›</b></span></a>`:'';
   if(wake)o+=hop(res(wake.name),st0(U[0]),'숙소에서 길찾기');
   U.forEach((g,k)=>{if(k)o+=hop(en0(U[k-1]),st0(g));o+=g.length>1?groupCard(g):itemCard(g[0])});
   if(sleep)o+=hop(en0(U[U.length-1]),res(sleep.name),'숙소로 길찾기');
@@ -565,7 +570,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21n';
+const APP_VER='2026-12-21p';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
