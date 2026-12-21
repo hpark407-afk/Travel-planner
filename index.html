@@ -419,23 +419,29 @@ function mapSection(d){const st=dayStops(d);if(!st.length)return '<div class="ca
  st.forEach(x=>{if(!geoOk(D.geo[x.k]))wantGeo(x,d)});setTimeout(()=>initDayMap(d),0);
  return `<div class="card mapc"><div id="map" aria-label="동선 지도"></div></div>
  <div class="hint" style="margin:4px 6px">${pts.length>1?`직선거리 합 약 ${dist<10?dist.toFixed(1):Math.round(dist)}km · `:''}핀을 길게 눌러 끌면 위치를 고칠 수 있어요</div>
- <div class="card"><ul class="stops">${st.map(s=>{const g=D.geo[s.k],ok=g&&g.lat!=null,miss=g&&g.miss&&g.v===GEOV;
-  return `<li><span class="no${s.hotel?' h':''}${ok?'':' x'}">${s.no}</span><span class="nm">${esc(s.n)}<small>${s.t?esc(s.t)+' · ':''}${ok?(g.src==='user'?'직접 지정한 위치':'자동으로 찾은 위치'):miss?'위치를 못 찾았어요 · 지도에 직접 찍어 주세요':'위치 찾는 중…'}</small></span>${ok?`<button class="ed" type="button" data-act="mfocus" data-v="${esc(s.k)}" aria-label="지도에서 보기">${I('pin')}</button>`:`<button class="btn ghost" type="button" data-act="mpick" data-v="${esc(s.k)}" style="min-height:40px;padding:6px 12px">지도에 찍기</button>`}</li>`}).join('')}</ul>
+ <div class="card"><ul class="stops">${st.map(s=>{const g=D.geo[s.k],ok=g&&g.lat!=null,miss=geoOk(g)&&!ok;
+  return `<li><span class="no${s.hotel?' h':''}${ok?'':' x'}">${s.no}</span><span class="nm">${esc(s.n)}<small>${s.t?esc(s.t)+' · ':''}${ok?(g.src==='user'?'직접 지정한 위치':g.src==='google'?'구글에서 찾은 위치':'자동으로 찾은 위치'):miss?'위치를 못 찾았어요 · 지도에 직접 찍어 주세요':'위치 찾는 중…'}</small></span>${ok?`<button class="ed" type="button" data-act="mfocus" data-v="${esc(s.k)}" aria-label="지도에서 보기">${I('pin')}</button>`:`<button class="btn ghost" type="button" data-act="mpick" data-v="${esc(s.k)}" style="min-height:40px;padding:6px 12px">지도에 찍기</button>`}</li>`}).join('')}</ul>
  <div class="row">${L(mRoute(st.filter(s=>!s.hotel||st.length<3)),'go','route','구글맵으로 동선 열기')}</div></div>`}
 let LLP=null,MAP=null,pickKey=null;const mapViews={},geoTried={},geoQ=[];let geoRun=false;
 function leaflet(){if(window.L)return Promise.resolve(window.L);if(LLP)return LLP;LLP=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=()=>ok(window.L);sc.onerror=()=>{LLP=null;no()};document.head.appendChild(sc);setTimeout(()=>{if(!window.L){LLP=null;no()}},15000)});return LLP}
 const urlLL=q=>{const m=/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(q||'')||/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(q||'');return m?{lat:+m[1],lon:+m[2],src:'link'}:null};
+async function gplace(q,city){if(!GKEY)return null;const g=city?await geo(city).catch(()=>null):null;
+ const body={textQuery:q,languageCode:'ko',maxResultCount:1};if(g)body.locationBias={circle:{center:{latitude:g.lat,longitude:g.lon},radius:50000}};
+ const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKEY,'X-Goog-FieldMask':'places.location,places.displayName'},body:JSON.stringify(body)});
+ if(!r.ok){if(r.status===403||r.status===400)toast('구글 장소 검색 키를 확인해 주세요');return null}
+ const j=await r.json();const p=j.places&&j.places[0];return p&&p.location?{lat:p.location.latitude,lon:p.location.longitude,src:'google'}:null}
 async function nomi(q,city){let vb='';try{const g=city&&await geo(city);if(g)vb=`&viewbox=${g.lon-0.7},${g.lat+0.7},${g.lon+0.7},${g.lat-0.7}&bounded=1`}catch(e){}
  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ko&q='+enc(q)+vb);const j=await r.json();return j&&j[0]?{lat:+j[0].lat,lon:+j[0].lon,src:'osm'}:null}
-const GEOV=2;const geoOk=g=>g&&(g.lat!=null||(g.miss&&g.v===GEOV));
+const GEOV=2;const geoOk=g=>g&&(g.lat!=null||(g.miss&&g.v===GEOV&&(!GKEY||g.gk)));
 function wantGeo(s,d){if(geoOk(D.geo[s.k])||geoTried[s.k])return;geoTried[s.k]=1;geoQ.push({s,d,trip:cur});runGeo()}
 async function runGeo(){if(geoRun)return;geoRun=true;
  while(geoQ.length){const{s,d,trip}=geoQ.shift();if(trip!==cur)continue;let hit=urlLL(s.q);
   if(!hit){const city=ctx(d),plain=isUrl(s.q)?'':s.q,h=D.hotels.find(x=>x.name===s.n),pl=D.places.find(x=>x.name===s.n);
    const loc=(h&&h.local)||localOf(pl,s.n),ad=h&&h.addr?String(h.addr).split(' · ').slice(-1)[0]:'',pq=pl&&pl.q&&!isUrl(pl.q)?pl.q:'',hq0=h&&(h.mapUrl||h.q)&&!isUrl(h.mapUrl||h.q)?(h.mapUrl||h.q):'';
    const c=[loc,ad,h&&h.addr,pq,hq0,plain,s.n&&city?s.n+' '+city:'',s.n].filter((x,i,a)=>x&&a.indexOf(x)===i);
-   for(const q of c){try{hit=await nomi(q,city)}catch(e){}await new Promise(r=>setTimeout(r,1100));if(hit)break}}
-  if(trip===cur)set(R(`data/${trip}/geo/${s.k}`),hit||{miss:1,v:GEOV,at:Date.now()}).catch(()=>{})}
+   if(GKEY){const gq=[s.n&&city&&!s.n.includes(city)?s.n+' '+city:s.n,loc,ad].filter((x,i,a)=>x&&a.indexOf(x)===i);for(const q of gq){try{hit=await gplace(q,city)}catch(e){}if(hit)break}}
+   if(!hit)for(const q of c){try{hit=await nomi(q,city)}catch(e){}await new Promise(r=>setTimeout(r,1100));if(hit)break}}
+  if(trip===cur)set(R(`data/${trip}/geo/${s.k}`),hit||{miss:1,v:GEOV,gk:GKEY?1:0,at:Date.now()}).catch(()=>{})}
  geoRun=false}
 async function initDayMap(d){const el=$('#map');if(!el||el._done)return;el._done=1;let L;try{L=await leaflet()}catch(e){el.innerHTML='<div class="empty">지도를 불러오지 못했어요</div>';return}
  if(!document.body.contains(el))return;if(MAP){try{MAP.remove()}catch(e){}MAP=null}
@@ -545,6 +551,7 @@ function pickDefault(){const ids=Object.keys(metas);if(!ids.length)return '';con
 
 onValue(ref(fdb,'.info/connected'),s=>{online=!!s.val();setSt()});
 let first=true;
+let GKEY='';onValue(R('config/gmapsKey'),s=>{GKEY=String(s.val()||'');if(ui.tab==='plan'&&ui.pv==='map')render()},()=>{});
 onValue(R('meta'),s=>{metas=s.val()||{};metaReady=true;
  if(cur&&!metas[cur])cur='';
  if(first||!cur){first=false;const want=cur&&metas[cur]?cur:pickDefault();if(want!==cur||!unsub)openTrip(want)}
@@ -562,7 +569,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21b';
+const APP_VER='2026-12-21c';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -664,7 +671,7 @@ function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetM
  const val=f=>f[0]==='rates'?ratesText(obj.rates):obj[f[0]]??'';
  let h=`<div class="shead"><h3>${nm}${['trip','newtrip','daymemo'].includes(type)?'':id?' 수정':' 추가'}</h3><div class="sbtn">${id?`<button class="ed rm" type="button" data-act="del" aria-label="삭제">${I('trash')}</button>`:''}<button class="ed" type="button" data-act="close" aria-label="닫기">${I('x')}</button><button class="btn go sm" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div></div>`+schema(type).map(f=>field(f,val(f))).join('');
  if(type==='place')h+=`<div class="row" style="margin-top:0"><a class="btn ghost" id="peek" target="_blank" rel="noopener" href="${esc(mPlace({q:obj.q||obj.name||'',n:obj.name||''}))}">${I('search')}구글맵에서 확인</a></div>`;
- if(type==='trip')h+=`<h3 style="margin-top:28px">화면</h3>${fsRow()}<h3 style="margin-top:28px">데이터</h3><div class="memo">링크를 아는 사람은 누구나 같은 내용을 보고 고칠 수 있어요. 가끔 백업을 복사해 두세요.</div>
+ if(type==='trip')h+=`<h3 style="margin-top:28px">화면</h3>${fsRow()}<h3 style="margin-top:28px">구글 장소 검색</h3><div class="memo">동선 지도에서 장소 위치를 구글로 찾아요. 모든 여행에 같이 적용돼요.</div><div class="qa-r"><input id="gkey" autocomplete="off" placeholder="AIza…로 시작하는 키" value="${esc(GKEY)}"><button class="btn go" type="button" data-act="gkey">키 저장</button></div><h3 style="margin-top:28px">데이터</h3><div class="memo">링크를 아는 사람은 누구나 같은 내용을 보고 고칠 수 있어요. 가끔 백업을 복사해 두세요.</div>
   <div class="row"><button class="btn" type="button" data-act="reload">앱 새로고침</button><button class="btn" type="button" data-act="export">${I('copy')}이 여행 백업 복사</button></div>
   <label class="f"><span>백업 붙여넣고 이 여행에 복원</span><textarea id="imp" rows="3"></textarea></label>
   <div class="row"><button class="btn" type="button" data-act="import">복원하기</button><button class="btn ghost" type="button" data-act="deltrip">이 여행 삭제</button></div>`;
@@ -756,6 +763,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'pv':ui.pv=v;render();break;
   case 'mpick':pickKey=v;$('#map')&&$('#map').scrollIntoView({block:'center',behavior:'smooth'});toast('지도에서 그 장소 위치를 눌러 주세요');break;
   case 'mfocus':{const g=D.geo[v];if(MAP&&g){MAP.setView([g.lat,g.lon],17);$('#map').scrollIntoView({block:'center',behavior:'smooth'})}break}
+  case 'gkey':{const k=($('#gkey').value||'').trim();set(R('config/gmapsKey'),k||null).then(()=>toast(k?'키를 저장했어요':'키를 지웠어요')).catch(onErr);break}
   case 'reload':location.reload();break;
   case 'fs':ui.fs=v;applyFs();saveUI();document.querySelectorAll('[data-act=fs]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
   case 'copy':copyText(b.dataset.c||'');break;
