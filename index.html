@@ -29,7 +29,7 @@ header{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-
 @keyframes slidein{from{transform:translateX(-100%)}}
 .dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.dhead h3{font-size:24px;font-weight:800;margin:0}
 .gear{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;display:flex;gap:6px;align-items:center;font-size:16px;font-weight:650;cursor:pointer}
-h1{font-size:32px;line-height:1.15;margin:4px 0 6px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ttl{display:block;overflow:hidden;flex:1 1 100%;min-width:0}h1{font-size:32px;line-height:1.15;margin:4px 0 6px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h1 small{font-size:14px;font-weight:650;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;letter-spacing:0;white-space:nowrap}
 #dates{font-size:17px;font-weight:500;opacity:.9;color:#efe3cc}
 .dday{background:var(--acc);border-radius:18px;padding:10px 16px;text-align:center;font-weight:800;font-size:28px;line-height:1.05;letter-spacing:-.02em}
@@ -101,7 +101,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .stops{list-style:none;margin:0;padding:0}.stops li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.stops li:first-child{border:0}.stops .nm{font-weight:650}
 .xb{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0;font-size:16px}.xb .bar{margin:0;height:14px}.xb .bar i{background:var(--acc)}.xb b{font-weight:700;text-align:right;white-space:nowrap}
 .it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
-.route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
+.route{display:flex;align-items:center;gap:6px 8px;flex-wrap:nowrap;overflow:hidden;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
 .empty{text-align:center;color:var(--sub);padding:30px 12px}
 .bar{height:10px;border-radius:99px;background:var(--sea2);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
@@ -473,6 +473,13 @@ function renderNotes(){const L=[...D.notes].sort((a,b)=>(b.at||0)-(a.at||0));
  return infoCard()+`<h2>메모</h2><form id="na" class="card nq"><label class="lbl" for="ni">아무거나 적어 두세요</label><textarea id="ni" placeholder="예: 공항 환전소는 입국장 나와서 오른쪽"></textarea><div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn acc" type="submit">${I('plus')}메모 저장</button></div></form>
  ${L.length?L.map(n=>`<div class="card"><div class="top"><div class="lbl">${when(n.at)}</div>${edBtn('note',n.id)}</div><div class="note">${esc(n.text)}</div></div>`).join(''):'<div class="empty">아직 메모가 없어요</div>'}`}
 const TABS=[['home','홈','home'],['plan','일정','cal'],['book','예약','plane'],['place','장소','pin'],['check','체크','check'],['money','정산','wallet'],['memo','메모','note']];
+/* 한 줄로 보여야 하는 글씨: 넘치면 글자 크기를 줄여서 한 줄에 맞춤 (최소 60%) */
+const FIT='#ttl,.next .big2,.card .t,.route,.ap,.mini li span,.stops .nm,.kv dd,.tr span,.ex .t';
+function fitOne(e){e.style.fontSize='';e.style.whiteSpace='nowrap';const w=e.clientWidth;if(!w)return;let sz=parseFloat(getComputedStyle(e).fontSize);const min=sz*.6;
+ while(e.scrollWidth>w+1&&sz>min){sz-=1;e.style.fontSize=sz+'px'}if(e.scrollWidth>w+1)e.style.whiteSpace=''}
+function fitAll(){document.querySelectorAll(FIT).forEach(fitOne)}
+addEventListener('resize',()=>{clearTimeout(fitAll._t);fitAll._t=setTimeout(fitAll,150)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitAll);
 function render(){
  const tr=D.trip,has=!!cur&&!!metas[cur];$('#ttl').textContent=has?tr.title||'여행':'여행 플래너';
  const n=nights(tr.start,tr.end);$('#dates').textContent=has?(tr.start&&tr.end?`${fmtD(tr.start)} – ${fmtD(tr.end)} · ${n}박 ${n+1}일${tr.start.slice(0,4)!==String(new Date().getFullYear())?` · ${tr.start.slice(0,4)}`:''}`:'설정에서 여행 날짜를 정해 주세요'):'';
@@ -488,7 +495,7 @@ function render(){
  if(fid){const e=document.getElementById(fid);if(e){e.value=fv;e.focus()}}
  if(v==='plan'){const c=document.querySelector('.days [aria-current=true]'),s=$('#days');if(c&&s)s.scrollLeft=c.offsetLeft-s.offsetLeft-(s.clientWidth-c.clientWidth)/2}
  if(!$('#drawer').hidden)$('#dw').innerHTML=tripsSheet();
- saveUI()}
+ fitAll();saveUI()}
 
 /* ── Firebase 저장 ── */
 let tt;
@@ -544,7 +551,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21h';
+const APP_VER='2026-12-21i';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
