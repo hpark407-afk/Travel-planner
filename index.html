@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#4a1418">
+<meta name="theme-color" content="#2e2a27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>여행 플래너</title>
 <style>
 @font-face{font-family:"PretendardV";src:url("PretendardVariable.woff2") format("woff2-variations"),url("PretendardVariable.woff2") format("woff2");font-weight:45 930;font-display:swap}
-:root{color-scheme:light dark;--bg:#f2ece0;--card:#fffcf6;--ink:#2a1a17;--sub:#76675a;--line:#e4d9c5;--sea:#4a1418;--sea2:#ebe0cb;--acc:#a85a33;--acc2:#f5e6da;--ok:#4a1418}
-@media (prefers-color-scheme:dark){:root{--bg:#18110f;--card:#231916;--ink:#f2e9da;--sub:#b8a792;--line:#3a2a25;--sea:#5e1a20;--sea2:#3a2722;--acc:#c4734a;--acc2:#3a2219;--ok:#c8b892}}
+:root{color-scheme:light dark;--bg:#f4f1ec;--card:#ffffff;--ink:#26221f;--sub:#736b63;--line:#e7e1d8;--sea:#2e2a27;--sea2:#ece6de;--acc:#cf6a40;--acc2:#fbeee6;--ok:#2e2a27}
+@media (prefers-color-scheme:dark){:root{--bg:#171513;--card:#221f1c;--ink:#f1ece5;--sub:#b3aaa0;--line:#35302c;--sea:#3a3531;--sea2:#2e2a26;--acc:#e07a4f;--acc2:#3a261c;--ok:#e07a4f}}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:450 18px/1.55 PretendardV,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -31,7 +31,7 @@ header{background:var(--sea);color:#fff;padding:calc(16px + env(safe-area-inset-
 .gear{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;display:flex;gap:6px;align-items:center;font-size:16px;font-weight:650;cursor:pointer}
 #ttl{display:block;overflow:hidden;flex:1 1 100%;min-width:0}h1{font-size:32px;line-height:1.15;margin:4px 0 6px;font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h1 small{font-size:14px;font-weight:650;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;letter-spacing:0;white-space:nowrap}
-#dates{font-size:17px;font-weight:500;opacity:.9;color:#efe3cc}
+#dates{font-size:17px;font-weight:500;opacity:.9;color:#d8d0c6}
 .dday{background:var(--acc);border-radius:18px;padding:10px 16px;text-align:center;font-weight:800;font-size:28px;line-height:1.05;letter-spacing:-.02em}
 .dday small{display:block;font-size:13px;font-weight:650;opacity:.95;margin-bottom:3px;letter-spacing:0}
 
@@ -59,7 +59,7 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;text-align:center}
 .stat b{display:block;font-size:26px;font-weight:800;line-height:1.2}.stat span{font-size:14px;color:var(--sub);font-weight:600}
-.next{background:var(--sea);color:#fff;border:0}.next .lbl,.next .memo{color:#e6d6bb}.next .btn{background:#fff;color:var(--sea)}
+.next{background:var(--card);color:var(--ink);border:1px solid var(--line)}.next .lbl,.next .memo{color:var(--sub)}.next .btn{background:var(--acc);color:#fff}
 .mini{list-style:none;margin:0;padding:0}.mini li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}.mini li:first-child{border:0}
 .mini b{font-weight:750}.mini li.one{grid-template-columns:minmax(0,1fr)}
 .fly,.stay{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:16px 0 12px}
@@ -80,7 +80,7 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .hop{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;text-decoration:none;color:var(--sea);margin:2px 0}
 .hop span:first-child{justify-self:end;width:2px;height:34px;margin-right:12px;background:repeating-linear-gradient(var(--sub) 0 4px,transparent 4px 8px)}
 .hop span:last-child{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:3px}
-@media (prefers-color-scheme:dark){.hop{color:#e2b08e}}
+@media (prefers-color-scheme:dark){.hop{color:#f0a37f}}
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;max-width:520px;margin:auto;background:var(--acc);color:#fff;border:0;border-radius:16px;min-height:54px;font-size:17px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 :root{--z:.9}
 header,main,nav>div,.dpanel>*{zoom:var(--z)}
@@ -94,7 +94,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .mid.dm{display:flex;flex-direction:column;align-items:center;gap:0}.dur{font-size:15px;color:var(--sub);font-weight:650;white-space:nowrap;line-height:1.2}
 #clk{display:inline-flex;flex-wrap:wrap;gap:2px 10px;align-items:center;margin-top:8px;background:rgba(255,255,255,.14);border-radius:12px;padding:6px 12px;font-size:16px;font-weight:600}#clk[hidden]{display:none}#clk b{font-size:18px;font-weight:800}#clk small{font-size:14px;opacity:.85;font-weight:500}
 .loc{display:inline-flex;align-items:center;margin-top:6px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
-#vtxt{color:#fff;text-align:center;padding:0 12px}#vtxt b{display:block;font-size:min(16vw,64px);line-height:1.2;font-weight:800;word-break:keep-all}#vtxt span{display:block;margin-top:14px;font-size:20px;opacity:.8}#vtxt small{display:block;margin-top:10px;font-size:18px;opacity:.75}#viewer.txt{background:#4a1418}
+#vtxt{color:#fff;text-align:center;padding:0 12px}#vtxt b{display:block;font-size:min(16vw,64px);line-height:1.2;font-weight:800;word-break:keep-all}#vtxt span{display:block;margin-top:14px;font-size:20px;opacity:.8}#vtxt small{display:block;margin-top:10px;font-size:18px;opacity:.75}#viewer.txt{background:#2e2a27}
 .f input[type=date],.f input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left}
 .f input::-webkit-date-and-time-value{text-align:left}
 .f input,.f select,.f textarea{max-width:100%}
@@ -551,7 +551,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21i';
+const APP_VER='2026-12-21j';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
