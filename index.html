@@ -84,7 +84,7 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .hop span:last-child i::before,.hop span:last-child i::after{content:"";position:absolute;left:50%;width:0;height:9px;border-left:2px dotted color-mix(in srgb,var(--acc) 50%,transparent);transform:translateX(-50%)}
 .hop span:last-child i::before{bottom:100%;margin-bottom:1px}.hop span:last-child i::after{top:100%;margin-top:1px}
 .hop span:last-child svg{width:15px;height:15px}.hop span:last-child b{font-weight:500;font-size:17px;margin-left:-3px;opacity:.7}
-.hop:active span:last-child{opacity:.6}.hop span:last-child em{font-style:normal;font-weight:500;color:var(--sub);font-size:14px}.hop span:last-child em::before{content:'· ';}
+.hop:active span:last-child{opacity:.6}
 @media (prefers-color-scheme:dark){.hop{color:#f0a37f}}
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;max-width:520px;margin:auto;background:var(--acc);color:#fff;border:0;border-radius:16px;min-height:54px;font-size:17px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 :root{--z:.9}
@@ -203,13 +203,13 @@ if(!['home','plan','book','place','check','money','memo'].includes(ui.tab))ui.ta
 const saveUI=()=>store.set('tp5-ui',ui);
 const FS={S:.8,M:.9,L:1};const applyFs=()=>document.documentElement.style.setProperty('--z',FS[ui.fs]||.9);applyFs();
 const fsRow=()=>`<div class="lbl" style="margin-top:18px">글자 크기</div><div class="fsz">${[['S','작게'],['M','보통'],['L','크게']].map(([k,l])=>`<button type="button" data-act="fs" data-v="${k}" aria-pressed="${(ui.fs||'M')===k}">${l}</button>`).join('')}</div>`;
-function blank(){const d={trip:normTrip({}),info:{},dayMemos:{},geo:{}};LISTS.forEach(k=>d[k]=[]);return d}
+function blank(){const d={trip:normTrip({}),info:{},dayMemos:{}};LISTS.forEach(k=>d[k]=[]);return d}
 function normTrip(t){t=Object.assign({title:'새 여행',start:'',end:'',members:[],cur:'',rates:{},cities:[]},t||{});
  if(!Array.isArray(t.members))t.members=t.members&&typeof t.members==='object'?Object.values(t.members):String(t.members||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);
  if(!t.rates||typeof t.rates!=='object')t.rates={};if(!Array.isArray(t.cities))t.cities=t.cities?Object.values(t.cities):[];return t}
 const asArr=x=>Array.isArray(x)?x.filter(Boolean):x&&typeof x==='object'?Object.values(x).filter(Boolean):[];
 const asList=x=>x&&typeof x==='object'?Object.entries(x).filter(([,o])=>o&&typeof o==='object').map(([id,o])=>Object.assign({},o,{id})):[];
-function fromDb(v,meta){const d=blank();d.trip=normTrip(meta);LISTS.forEach(k=>d[k]=asList(v&&v[k]));d.dayMemos=(v&&v.dayMemos)||{};d.info=(v&&v.info)||{};d.geo=(v&&v.geo)||{};
+function fromDb(v,meta){const d=blank();d.trip=normTrip(meta);LISTS.forEach(k=>d[k]=asList(v&&v[k]));d.dayMemos=(v&&v.dayMemos)||{};d.info=(v&&v.info)||{};
  d.items.forEach(i=>{i.kind=i.kind==='move'?'move':'place';i.mode=i.mode||'transit'});
  d.expenses.forEach(e=>{if(!Array.isArray(e.split))e.split=asArr(e.split)});return d}
 
@@ -388,29 +388,6 @@ function renderHome(){const now=new Date(),nowS=ds(now)+'T'+hm(now),t=ds(now),tr
  if(!D.flights.length&&!D.hotels.length&&!D.items.length&&ready)o+=`<div class="card empty">여행 정보를 채워 보세요.<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="add" data-v="flight">항공편 추가</button><button class="btn" type="button" data-act="tab" data-v="plan">일정 짜기</button></div></div>`;
  return o}
 
-
-/* ── 이동 거리·시간 추정: 장소 좌표(OpenStreetMap)를 한 번 찾아 Firebase에 저장해 같이 씀 ── */
-const gk=r=>safeKey(((r.n||'')+'~'+(isUrl(r.q)?'':(r.q||''))).slice(0,180))||'x';
-const urlLL=q=>{const m=/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(q||'')||/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(q||'');return m?{lat:+m[1],lon:+m[2],src:'link'}:null};
-async function nomi(q,city){let vb='';try{const g=city&&await geo(city);if(g&&g.lat!=null)vb=`&viewbox=${g.lon-0.7},${g.lat+0.7},${g.lon+0.7},${g.lat-0.7}&bounded=1`}catch(e){}
- const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ko&q='+enc(q)+vb);const j=await r.json();return j&&j[0]?{lat:+j[0].lat,lon:+j[0].lon,src:'osm'}:null}
-const GEOV=2,geoTried={},geoQ=[];let geoRun=false;const geoOk=g=>g&&(g.lat!=null||(g.miss&&g.v===GEOV));
-function wantGeo(r,d){const k=gk(r);if(!cur||geoOk(D.geo[k])||geoTried[cur+k])return;geoTried[cur+k]=1;geoQ.push({r,k,d,trip:cur});runGeo()}
-async function runGeo(){if(geoRun)return;geoRun=true;
- while(geoQ.length){const{r,k,d,trip}=geoQ.shift();if(trip!==cur)continue;let hit=urlLL(r.q);
-  if(!hit){const city=ctx(d),plain=isUrl(r.q)?'':r.q,h=D.hotels.find(x=>x.name===r.n),pl=D.places.find(x=>x.name===r.n);
-   const loc=(h&&h.local)||localOf(pl,r.n),ad=h&&h.addr?String(h.addr).split(' · ').slice(-1)[0]:'',pq=pl&&pl.q&&!isUrl(pl.q)?pl.q:'';
-   const c=[loc,ad,pq,plain,r.n&&city?r.n+' '+city:'',r.n].filter((x,i,a)=>x&&a.indexOf(x)===i);
-   for(const q of c){try{hit=await nomi(q,city)}catch(e){}await new Promise(z=>setTimeout(z,1100));if(hit)break}}
-  if(trip===cur){D.geo[k]=hit||{miss:1,v:GEOV,at:Date.now()};set(R(`data/${trip}/geo/${k}`),D.geo[k]).catch(()=>{});schedR()}}
- geoRun=false}
-let rT;const schedR=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(ui.tab==='plan')render()},500)};
-function hav(a,b){const R0=6371e3,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lon-a.lon)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 2*R0*Math.asin(Math.sqrt(x))}
-// 직선거리 → 실제 길은 약 1.3배로 보고, 1.5km 이하는 도보(분당 75m), 넘으면 차(시속 25km + 3분)
-function legInfo(a,b,d){const ga=D.geo[gk(a)],gb=D.geo[gk(b)];if(!(ga&&ga.lat!=null)||!(gb&&gb.lat!=null)){wantGeo(a,d);wantGeo(b,d);return null}
- const m=hav(ga,gb);if(m>150000)return null;const km=m/1000,walk=m<=1500,min=walk?Math.max(1,Math.round(m*1.3/75)):Math.round(m*1.35/25000*60+3);
- const dist=m<1000?`${Math.max(10,Math.round(m/10)*10)}m`:`${km<10?km.toFixed(1):Math.round(km)}km`;
- return{walk,txt:`${dist} · ${walk?'도보':'차로'} 약 ${min<60?min+'분':Math.floor(min/60)+'시간 '+(min%60?min%60+'분':'')}`}}
 function renderPlan(){const dl=days(),t=today();
  if(!dl.includes(ui.day))ui.day=dl.includes(t)?t:(dl[0]||'');
  if(!dl.length)return `<div class="card empty" style="margin-top:20px">여행 날짜를 먼저 정해 주세요.<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="settings">날짜 정하기</button></div></div>`;
@@ -421,7 +398,7 @@ function renderPlan(){const dl=days(),t=today();
  o+=`<h2>일정<button class="btn go" type="button" data-act="add" data-v="item">${I('plus')}일정 추가</button></h2><form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
   const st0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.from,d):itemRes(i)},en0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.to,d):itemRes(i)};
-  const hop=(a,b,txt,em)=>{if(!(a&&b&&a.q!==b.q))return '';const g=real?legInfo(a,b,d):null;return `<a class="hop" href="${esc(mDir(a,b,g&&g.walk?'walking':'transit'))}" target="_blank" rel="noopener"><span></span><span><i>${em||(g&&!g.walk?'🚕':'🚶')}</i>${txt||'길찾기'}${g?`<em>${g.txt}</em>`:''}<b>›</b></span></a>`};
+  const hop=(a,b,txt,em)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span><i>${em||'🚶'}</i>${txt||'길찾기'}<b>›</b></span></a>`:'';
   if(wake)o+=hop(res(wake.name),st0(U[0]),'숙소에서 길찾기','🏨');
   U.forEach((g,k)=>{if(k)o+=hop(en0(U[k-1]),st0(g));o+=g.length>1?groupCard(g):itemCard(g[0])});
   if(sleep)o+=hop(en0(U[U.length-1]),res(sleep.name),'숙소로 길찾기','🏨');
@@ -560,7 +537,7 @@ function putTrip(){const m=clean(Object.assign({},metas[cur]||{},D.trip));metas[
 function openTrip(id){if(unsub){unsub();unsub=null}cur=id||'';try{sessionStorage.setItem('tp5-cur',cur)}catch(e){}ready=false;ui.day='';
  D=fromDb(null,metas[cur]);let live=false;const want=cur;
  if(!cur){render();return}
- idb.get('d:'+cur).then(c=>{if(!c||live||cur!==want)return;LISTS.forEach(k=>D[k]=Array.isArray(c[k])?c[k]:[]);D.dayMemos=c.dayMemos||{};D.info=c.info||{};D.geo=c.geo||{};ready=true;render()});
+ idb.get('d:'+cur).then(c=>{if(!c||live||cur!==want)return;LISTS.forEach(k=>D[k]=Array.isArray(c[k])?c[k]:[]);D.dayMemos=c.dayMemos||{};D.info=c.info||{};ready=true;render()});
  unsub=onValue(R('data/'+cur),s=>{const raw=s.val()||{};
  ['places','hotels'].forEach(k=>Object.entries(raw[k]||{}).forEach(([id,o])=>{if(o&&typeof o==='object'&&!o.name&&Object.keys(o).every(x=>['local','city'].includes(x))){remove(R(`data/${cur}/${k}/${id}`)).catch(()=>{});delete raw[k][id]}}));
  Object.entries(raw.hotels||{}).forEach(([id,o])=>{const en=o&&CITY_EN[nk(o.city)];if(en&&en!==o.city){set(R(`data/${cur}/hotels/${id}/city`),en).catch(()=>{});o.city=en}});
@@ -592,7 +569,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21y';
+const APP_VER='2026-12-21x';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
