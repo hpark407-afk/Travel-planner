@@ -398,10 +398,11 @@ function renderPlan(){const dl=days(),t=today();
  o+=`<h2>일정<button class="btn go" type="button" data-act="add" data-v="item">${I('plus')}일정 추가</button></h2><form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
   const st0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.from,d):itemRes(i)},en0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.to,d):itemRes(i)};
-  const hop=(a,b,txt,em)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span><i>${em||'🚶'}</i>${txt||'길찾기'}<b>›</b></span></a>`:'';
-  if(wake)o+=hop(res(wake.name),st0(U[0]),'숙소에서 길찾기','🏨');
-  U.forEach((g,k)=>{if(k)o+=hop(en0(U[k-1]),st0(g));o+=g.length>1?groupCard(g):itemCard(g[0])});
-  if(sleep)o+=hop(en0(U[U.length-1]),res(sleep.name),'숙소로 길찾기','🏨');
+  const flew=(x,y)=>{const t1=(x&&x.time)||'00:00',t2=(y&&y.time)||'99:99';return real&&D.flights.some(f=>f.date===d&&f.time&&f.time>=t1&&f.time<=t2)};let pa=null,pb=null;
+  const hop=(a,b,txt,em)=>a&&b&&a.q!==b.q&&!flew(pa,pb)?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span><i>${em||'🚶'}</i>${txt||'길찾기'}<b>›</b></span></a>`:'';
+  if(wake){pa=null;pb=chosenOf(U[0])}if(wake)o+=hop(res(wake.name),st0(U[0]),'숙소에서 길찾기','🏨');
+  U.forEach((g,k)=>{pa=k?chosenOf(U[k-1]):null;pb=chosenOf(g);if(k)o+=hop(en0(U[k-1]),st0(g));o+=g.length>1?groupCard(g):itemCard(g[0])});
+  pa=chosenOf(U[U.length-1]);pb=null;if(sleep)o+=hop(en0(U[U.length-1]),res(sleep.name),'숙소로 길찾기','🏨');
  }else o+='<div class="empty">이날 일정이 아직 없어요</div>';
   return o}
 
@@ -569,7 +570,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21x';
+const APP_VER='2026-12-21z2';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
