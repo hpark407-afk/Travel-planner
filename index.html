@@ -184,7 +184,7 @@ const LOC={"티볼리공원": "Tivoli Gardens", "티볼리": "Tivoli Gardens", "
 const nk=x=>String(x||'').replace(/\s+/g,'');
 const localOf=(o,name)=>o&&o.local||LOC[nk(name)]||(name&&D.places.find(p=>p.name===name&&p.local)||{}).local||'';
 const locBtn=(t,ko,sub)=>t&&t!==ko?`<button class="loc" type="button" data-act="showloc" data-t="${esc(t)}" data-k="${esc(ko||'')}" data-s="${esc(sub||'')}">${esc(t)}</button>`:'';
-const COLL={flight:'flights',hotel:'hotels',place:'places',item:'items',check:'checks',expense:'expenses',note:'notes',transit:'transits'};
+const COLL={plan:'expenses',flight:'flights',hotel:'hotels',place:'places',item:'items',check:'checks',expense:'expenses',note:'notes',transit:'transits'};
 const TT=[['train','기차'],['bus','버스'],['ferry','배'],['metro','지하철·MRT'],['etc','기타']];const TTL=Object.fromEntries(TT);
 const LISTS=Object.values(COLL);
 const DEF_RATES={USD:1380,EUR:1500,JPY:9.5,GBP:1750,CNY:190,THB:38,VND:0.057,AUD:900,CAD:1020,CHF:1550,SGD:1030,HKD:177,TWD:44,DKK:201,NOK:130,SEK:133};
@@ -351,13 +351,14 @@ const itemTitle=i=>{if(i.kind==='move'){const a=res(i.from,i.date),b=res(i.to,i.
 /* ── 정산 ── */
 const rateOf=c=>!c||c==='KRW'?1:(+D.trip.rates[c]||0);
 const toKRW=e=>(+e.amount||0)*rateOf(e.cur);
-function people(){const s=new Set(D.trip.members);D.expenses.forEach(e=>{if(e.payer)s.add(e.payer);(e.split||[]).forEach(m=>s.add(m))});return[...s]}
-function settle(){const M=people(),bal={};M.forEach(m=>bal[m]={paid:0,share:0});const open=D.expenses.filter(e=>!e.settled);
+const realEx=()=>D.expenses.filter(e=>!e.planned);
+function people(){const s=new Set(D.trip.members);realEx().forEach(e=>{if(e.payer)s.add(e.payer);(e.split||[]).forEach(m=>s.add(m))});return[...s]}
+function settle(){const M=people(),bal={};M.forEach(m=>bal[m]={paid:0,share:0});const open=realEx().filter(e=>!e.settled);
  open.forEach(e=>{const v=toKRW(e);const sp=(e.split&&e.split.length?e.split:D.trip.members).filter(m=>bal[m]);if(bal[e.payer])bal[e.payer].paid+=v;sp.forEach(m=>bal[m].share+=v/sp.length)});
  const pos=[],neg=[];M.forEach(m=>{const n=Math.round(bal[m].paid-bal[m].share);if(n>0)pos.push({m,n});else if(n<0)neg.push({m,n:-n})});
  pos.sort((a,b)=>b.n-a.n);neg.sort((a,b)=>b.n-a.n);const T=[];let i=0,j=0;
  while(i<neg.length&&j<pos.length){const v=Math.min(neg[i].n,pos[j].n);if(v>0)T.push([neg[i].m,pos[j].m,v]);neg[i].n-=v;pos[j].n-=v;if(neg[i].n<1)i++;if(pos[j].n<1)j++}
- return{M,bal,T,open,total:D.expenses.reduce((s,e)=>s+toKRW(e),0),missing:[...new Set(D.expenses.filter(e=>e.cur&&e.cur!=='KRW'&&!rateOf(e.cur)).map(e=>e.cur))]}}
+ return{M,bal,T,open,total:realEx().reduce((s,e)=>s+toKRW(e),0),missing:[...new Set(realEx().filter(e=>e.cur&&e.cur!=='KRW'&&!rateOf(e.cur)).map(e=>e.cur))]}}
 
 /* ── 화면 ── */
 function noTrip(){return `<div class="card empty" style="margin-top:20px">${metaReady?'아직 여행이 없어요.':'불러오는 중…'}${metaReady?`<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="newtrip">${I('plus')}첫 여행 만들기</button></div>`:''}</div>`}
@@ -378,7 +379,7 @@ function renderHome(){const now=new Date(),nowS=ds(now)+'T'+hm(now),t=ds(now),tr
  if(day){o+=`<h2>${inTrip?'오늘 일정':'첫날 일정'} <span class="chip">${fmtD(day)}</span></h2><div class="card">${wxHtml(day)}${td.length?`<ul class="mini" style="margin-top:6px">${td.map(i=>`<li><b>${esc(i.time||'')}</b><span>${esc(itemTitle(i))}</span></li>`).join('')}</ul>`:'<div class="empty">아직 일정이 없어요</div>'}<div class="row"><button class="btn wide" type="button" data-act="goday" data-v="${day}">${I('cal')}이날 일정 자세히</button></div></div>`}
  if(nf&&!past)o+=`<h2>다가오는 항공편</h2>`+flightCard(nf);
  if(h&&!past)o+=`<h2>${inTrip?'오늘 밤 숙소':'첫 숙소'}</h2>`+hotelCard(h);
- if(D.expenses.length&&!past){const s=settle();o+=`<h2>경비</h2><div class="card"><div class="lbl">지금까지 쓴 돈</div><div class="big">${won(s.total)}</div><div class="memo">${s.T.length?`송금 ${s.T.length}건이면 정산 끝`:'정산할 금액 없음'}</div><div class="row"><button class="btn wide" type="button" data-act="tab" data-v="money">${I('wallet')}정산 보기</button></div></div>`}
+ if(realEx().length&&!past){const s=settle();o+=`<h2>경비</h2><div class="card"><div class="lbl">지금까지 쓴 돈</div><div class="big">${won(s.total)}</div><div class="memo">${s.T.length?`송금 ${s.T.length}건이면 정산 끝`:'정산할 금액 없음'}</div><div class="row"><button class="btn wide" type="button" data-act="tab" data-v="money">${I('wallet')}정산 보기</button></div></div>`}
  if(!D.flights.length&&!D.hotels.length&&!D.items.length&&ready)o+=`<div class="card empty">여행 정보를 채워 보세요.<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="add" data-v="flight">항공편 추가</button><button class="btn" type="button" data-act="tab" data-v="plan">일정 짜기</button></div></div>`;
  return o}
 
@@ -425,16 +426,21 @@ function renderCheck(){const g=GROUPS.includes(ui.cg)?ui.cg:'할 일';
  <div class="card">${open.length||done.length?open.map(row).join('')+done.map(row).join(''):'<div class="empty">아직 항목이 없어요</div>'}</div>`}
 
 function renderMoney(){const M=D.trip.members;
- if(M.length<2&&!D.expenses.length)return `<div class="card empty" style="margin-top:20px">정산하려면 설정에서 일행 이름을 2명 이상 넣어 주세요.<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="settings">일행 입력</button></div></div>`;
+ if(M.length<2&&!D.expenses.length&&false)return `<div class="card empty" style="margin-top:20px">정산하려면 설정에서 일행 이름을 2명 이상 넣어 주세요.<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="settings">일행 입력</button></div></div>`;
  const s=settle(),c0=D.trip.cur,r0=rateOf(c0);
- let o=`<div class="card next" style="margin-top:20px"><div class="lbl">총 지출</div><div class="big">${won(s.total)}</div>${c0&&c0!=='KRW'&&r0?`<div class="memo">≈ ${num(s.total/r0)} ${esc(c0)}${M.length?` · 1인 평균 ${won(s.total/M.length)}`:''}</div>`:''}<div class="row"><button class="btn" type="button" data-act="add" data-v="expense">${I('plus')}지출 추가</button></div></div>`;
- const XS={},DS={};D.expenses.forEach(e=>{const v=toKRW(e);if(!v)return;const c=e.cat||'기타';XS[c]=(XS[c]||0)+v;const d=e.date||'';DS[d]=(DS[d]||0)+v});
+ const t=today(),PL=D.expenses.filter(e=>e.planned).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.date||'9').localeCompare(b.date||'9'));
+ let o=`<h2>예약할 것 <span class="chip">${PL.length}건</span><button class="btn go" type="button" data-act="add" data-v="plan" style="margin-left:auto">${I('plus')}추가</button></h2>`;
+ o+=PL.length?PL.map(e=>{const c=e.cur||'KRW',late=e.due&&e.due<t;return `<div class="card"><div class="top"><div><span class="chip">${esc(e.cat||'기타')}</span> <span class="chip opt">미예약</span><div class="t" style="margin-top:6px">${esc(e.title||'예약할 것')}</div>
+  <div class="sub">이용일 ${e.date?fmtD(e.date):'미정'}${e.due?` · <span class="${late?'neg':''}">예약 목표 ${fmtD(e.due)}${late?' (지남)':''}</span>`:''}</div></div>${edBtn('plan',e.id)}</div>${memo(e.memo)}
+  <div class="row" style="align-items:center;justify-content:space-between"><b class="big2">${e.amount?(c==='KRW'?won(e.amount):`${num(e.amount)} ${esc(c)}`):'<span class="lbl">금액 미입력</span>'}</b><button class="btn acc" type="button" data-act="booked" data-id="${esc(e.id)}">${I('check')}예약 완료</button></div></div>`}).join(''):'<div class="card empty">미리 예약할 교통·숙소·투어를 적어 두세요</div>';
+ o+=`<div class="card next" style="margin-top:20px"><div class="lbl">총 지출</div><div class="big">${won(s.total)}</div>${c0&&c0!=='KRW'&&r0?`<div class="memo">≈ ${num(s.total/r0)} ${esc(c0)}${M.length?` · 1인 평균 ${won(s.total/M.length)}`:''}</div>`:''}<div class="row"><button class="btn" type="button" data-act="add" data-v="expense">${I('plus')}지출 추가</button></div></div>`;
+ const XS={},DS={};realEx().forEach(e=>{const v=toKRW(e);if(!v)return;const c=e.cat||'기타';XS[c]=(XS[c]||0)+v;const d=e.date||'';DS[d]=(DS[d]||0)+v});
  const bars=(obj,lab)=>{const E=Object.entries(obj),mx=Math.max(1,...E.map(x=>x[1]));return E.map(([k,v])=>`<div class="xb"><span>${esc(lab(k))}</span><div class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></div><b>${won(v)}</b></div>`).join('')};
  if(Object.keys(XS).length)o+=`<h2>어디에 썼나</h2><div class="card">${bars(Object.fromEntries(Object.entries(XS).sort((a,b)=>b[1]-a[1])),k=>k)}</div><h2>날짜별 지출</h2><div class="card">${bars(Object.fromEntries(Object.entries(DS).sort((a,b)=>(a[0]||'9').localeCompare(b[0]||'9'))),k=>k?fmtD(k):'날짜 없음')}</div>`;
  if(s.missing.length)o+=`<div class="card" style="background:var(--acc2);border:0">${esc(s.missing.join(', '))} 환율이 없어서 계산에서 빠졌어요. <button class="btn" type="button" data-act="settings" style="margin-top:8px">환율 넣기</button></div>`;
  o+=`<h2>송금하면 끝 <span class="chip">미정산 ${s.open.length}건</span></h2><div class="card">${s.T.length?s.T.map(([a,b,v])=>`<div class="tr"><span>${esc(a)}</span>${I('arrow')}<span>${esc(b)}</span><b>${won(v)}</b></div>`).join('')+`<div class="row"><button class="btn ghost wide" type="button" data-act="settleall">송금 끝! 모두 정산 완료로 표시</button></div>`:'<div class="empty">정산할 금액이 없어요</div>'}</div>`;
  o+=`<h2>사람별 (미정산 기준)</h2><div class="card ppl">${s.M.map(m=>{const b=s.bal[m],n=Math.round(b.paid-b.share);return `<div><b class="t">${esc(m)}</b><b class="t ${n>0?'pos':n<0?'neg':''}">${n>0?'+':''}${won(n)}</b><span class="lbl">낸 돈 ${won(b.paid)}</span><span class="lbl r">쓴 몫 ${won(b.share)}</span></div>`}).join('')}</div>`;
- const ex=[...D.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
+ const ex=[...realEx()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));
  o+=`<h2>지출 내역<button class="btn go" type="button" data-act="add" data-v="expense">${I('plus')}추가</button></h2>`;
  o+=ex.length?ex.map(e=>{const sp=e.split&&e.split.length?e.split:M;const c=e.cur||'KRW';
   return `<div class="card"><div class="ex${e.settled?' settled':''}"><div><div class="lbl">${fmtD(e.date)||'날짜 없음'} · ${esc(e.payer||'?')} 결제${e.cat?` · ${esc(e.cat)}`:''}</div><div class="t">${esc(e.title||'지출')}</div><div class="sub">${e.settled?'<span class="chip">정산 완료</span>':sp.length===M.length?`${sp.length}명 모두`:esc(sp.join(', '))}</div></div><div class="amt">${c==='KRW'?won(e.amount):`${num(e.amount)} ${esc(c)}<small>${rateOf(c)?won(toKRW(e)):'환율 없음'}</small>`}</div></div>${memo(e.memo)}<div class="row" style="justify-content:flex-end;margin-top:4px">${edBtn('expense',e.id)}</div></div>`}).join(''):'<div class="card empty">지출을 추가해 보세요</div>';
@@ -495,7 +501,7 @@ const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,no)=>{try{const 
  return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null)}})();
 let cacheT;const saveCache=()=>{const id=cur,snap=D;clearTimeout(cacheT);cacheT=setTimeout(()=>{if(id)idb.set('d:'+id,JSON.parse(JSON.stringify(snap)))},400)};
 function touch(){render();saveCache();clearTimeout(sumT);sumT=setTimeout(()=>{if(!cur||!metas[cur])return;
- const s={spent:Math.round(D.expenses.reduce((a,e)=>a+toKRW(e),0)),places:D.places.length,items:D.items.length,flights:D.flights.length};
+ const s={spent:Math.round(realEx().reduce((a,e)=>a+toKRW(e),0)),places:D.places.length,items:D.items.length,flights:D.flights.length};
  const o=metas[cur].summary||{};if(JSON.stringify(o)!==JSON.stringify(s))set(R(`meta/${cur}/summary`),s).catch(onErr)},1500)}
 function put(coll,o){const c=D[coll],k=c.findIndex(x=>x.id===o.id);if(k>-1)c[k]=o;else c.push(o);const data=clean(o);delete data.id;set(R(`data/${cur}/${coll}/${safeKey(o.id)}`),data).catch(onErr);touch()}
 function del(coll,id){D[coll]=D[coll].filter(x=>x.id!==id);remove(R(`data/${cur}/${coll}/${safeKey(id)}`)).catch(onErr);touch()}
@@ -536,7 +542,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21f';
+const APP_VER='2026-12-21g';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -598,6 +604,7 @@ function schema(type){const M=D.trip.members,rk=Object.keys(D.trip.rates);
  place:[['paste','구글맵 공유 내용 붙여넣기 (선택)','area1','구글맵 앱 → 공유 → 복사한 내용'],['name','이름 (일정에서 부를 이름)'],['local','현지어 이름 (선택)','text','예: 六合夜市 — 현지인에게 보여 줄 때 써요'],['q','구글맵 검색어 또는 링크 (선택)','text','비우면 이름으로 검색'],['url','참고 링크 (블로그·예약 등, 선택)'],['cat','분류','seg',CATS.map(c=>[c,c])],['memo','메모','area']],
  item:[['date','날짜','day'],['time','시간','time'],['kind','종류','seg',[['place','장소 방문'],['move','이동 A → B']]],['title','제목 (선택)'],['local','현지어 이름 (선택)'],['place','장소 (이동이면 "A → B"로 써도 돼요)','loc'],['q','구글맵 링크 (선택)'],['from','출발지','loc'],['to','도착지','loc'],['mode','이동 수단','seg',MODES],['status','확정 여부','seg',[['confirmed','확정'],['optional','옵션·미정']]],['refUrl','참고 링크 (선택)'],['pdf','첨부 (PDF 또는 사진)','pdf'],['memo','메모','area']],
  check:[['text','내용'],['group','분류','seg',GROUPS.map(g=>[g,g])],['cat','소분류 (선택)','text','예: 서류, 의류'],['who','담당','sel',[['','정하지 않음'],...M.map(m=>[m,m])]],['due','기한','date'],['link','관련 링크'],['memo','메모','area']],
+ plan:[['title','예약할 것','text','예: 로마-나폴리 열차'],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','이용일','date'],['due','언제까지 예약','date'],['amount','예상 금액 (선택)','num'],['cur','통화','seg',curs],['memo','메모','area','예: 08:40 후보 · 출발 3주 전 확인']],
  expense:[['title','내용','text','예: 야시장 저녁'],['amount','금액','num'],['cur','통화','seg',curs],['payer','결제한 사람','seg',M.map(m=>[m,m])],['split','나눌 사람','multi',M],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','날짜','date'],['settled','정산 완료','bool'],['memo','메모','area']],
  trip:[['title','여행 이름'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','주로 쓰는 현지 통화','text','예: TWD, JPY, EUR'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44, DKK 201']],
  newtrip:[['title','여행 이름','text','예: 가오슝 3박 4일'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','현지 통화','text','예: TWD'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44'],['template','기본 체크리스트 넣기 (여권, eSIM, 보험 등)','bool']],
@@ -635,7 +642,7 @@ $('#sf').addEventListener('focusout',e=>{const t=e.target;if(!t.matches||!t.matc
 function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetMode='form';
  let obj=type==='trip'?D.trip:type==='info'?(D.info||{}):type==='daymemo'?{memo:D.dayMemos[ui.day]||''}:type==='newtrip'?Object.assign({},preset):id?D[COLL[type]].find(x=>x.id===id):Object.assign({},preset||{});if(!obj)return;
  edit={type,id,obj};
- const nm={transit:'현지 교통',flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',info:'비상 정보',note:'메모',daymemo:fmtD(ui.day)+' 메모'}[type];
+ const nm={transit:'현지 교통',flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',plan:'예약할 것',info:'비상 정보',note:'메모',daymemo:fmtD(ui.day)+' 메모'}[type];
  const val=f=>f[0]==='rates'?ratesText(obj.rates):obj[f[0]]??'';
  let h=`<div class="shead"><h3>${nm}${['trip','newtrip','daymemo','info'].includes(type)?'':id?' 수정':' 추가'}</h3><div class="sbtn">${id?`<button class="ed rm" type="button" data-act="del" aria-label="삭제">${I('trash')}</button>`:''}<button class="ed" type="button" data-act="close" aria-label="닫기">${I('x')}</button><button class="btn go sm" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div></div>`+schema(type).map(f=>field(f,val(f))).join('');
  if(type==='place')h+=`<div class="row" style="margin-top:0"><a class="btn ghost" id="peek" target="_blank" rel="noopener" href="${esc(mPlace({q:obj.q||obj.name||'',n:obj.name||''}))}">${I('search')}구글맵에서 확인</a></div>`;
@@ -672,12 +679,13 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!edit)return;
  if(type==='item'){if(o.kind==='move'){o.place='';o.q='';if(!o.from&&!o.to)return toast('출발지·도착지를 입력해 주세요')}else{o.from=o.to='';if(!o.place&&!o.title)return toast('장소나 제목을 입력해 주세요')}ui.day=o.date||'none'}
  if((type==='hotel'||type==='place')&&!o.name)return toast('이름을 입력해 주세요');
  if(type==='check'&&!o.text)return toast('내용을 입력해 주세요');
- if(type==='expense'){o.amount=+o.amount||0;if(!o.amount)return toast('금액을 입력해 주세요');o.split=fd.getAll('split').map(String);o.settled=!!fd.get('settled');if(D.trip.members.length&&!o.split.length)return toast('나눌 사람을 골라 주세요')}
+ if(type==='plan'){o.amount=+o.amount||0;o.planned=true}
+ if(type==='expense'){o.planned=false;o.amount=+o.amount||0;if(!o.amount)return toast('금액을 입력해 주세요');o.split=fd.getAll('split').map(String);o.settled=!!fd.get('settled');if(D.trip.members.length&&!o.split.length)return toast('나눌 사람을 골라 주세요')}
  const prev=id?D[COLL[type]].find(x=>x.id===id):null;
  const obj=Object.assign({},prev||{at:Date.now()},o,{id:id||uid()});
  const pf=$('#f-pdf');if(pf&&pf.files&&pf.files[0]){try{obj.pdfData=await readPdf(pf.files[0]);obj.pdfName=pf.files[0].name}catch(err){return toast('파일을 올리지 못했어요. PDF는 4MB 이하만 돼요')}}
  else if($('#f-pdfdel')&&$('#f-pdfdel').checked){obj.pdfData=null;obj.pdfName=null}
- closeSheet();put(COLL[type],obj);toast('저장했어요')});
+ const wasPlan=prev&&prev.planned&&type==='expense';closeSheet();put(COLL[type],obj);toast(wasPlan?'예약 완료! 정산에 넣었어요':'저장했어요')});
 
 function quickItem(s,d){s=s.trim();if(!s)return false;const date=d==='none'?'':d;let time='';const m=s.match(/^(\d{1,2})[:：](\d{2})\s*/);if(m){time=pad(+m[1])+':'+m[2];s=s.slice(m[0].length)}
  const p=s.split(/\s*(?:→|->|=>|>)\s*/).filter(Boolean);if(!p.length)return false;
@@ -713,7 +721,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'tog':{if(!canEdit())break;const c=D.checks.find(x=>x.id===id);if(c)put('checks',Object.assign({},c,{done:!c.done}));break}
   case 'daymemo':openSheet('daymemo');break;
   case 'add':{const t=today(),inTrip=D.trip.start&&t>=D.trip.start&&t<=D.trip.end,day=ui.day==='none'?'':ui.day;
-   openSheet(v,null,v==='item'?{date:day||days().find(d=>d!=='none')||'',kind:b.dataset.k||'place',mode:'transit',status:'confirmed'}:v==='place'?{cat:'관광'}:v==='check'?{group:ui.cg}:v==='expense'?{date:inTrip?t:(day||D.trip.start||t),cur:D.trip.cur||'KRW',payer:D.trip.members[0]||'',split:D.trip.members,cat:'식사'}:null);break}
+   openSheet(v,null,v==='item'?{date:day||days().find(d=>d!=='none')||'',kind:b.dataset.k||'place',mode:'transit',status:'confirmed'}:v==='place'?{cat:'관광'}:v==='plan'?{cat:'교통',cur:'KRW'}:v==='check'?{group:ui.cg}:v==='expense'?{date:inTrip?t:(day||D.trip.start||t),cur:D.trip.cur||'KRW',payer:D.trip.members[0]||'',split:D.trip.members,cat:'식사'}:null);break}
   case 'addto':{const p=D.places.find(x=>x.id===id);if(p)openSheet('item',null,{date:(ui.day!=='none'&&ui.day)||days()[0]||'',kind:'place',place:p.name,mode:'transit',status:'confirmed'});break}
   case 'edit':openSheet(v,id);break;
   case 'settings':if(!cur||!metas[cur]){openSheet('newtrip',null,{template:true});break}openSheet('trip');break;
@@ -723,7 +731,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'cyes':{const f=askCb;$('#cfm').hidden=true;askCb=null;if(f)f();break}
   case 'del':{const{type,id:did}=edit;ask('정말 삭제할까요?',()=>{closeSheet();del(COLL[type],did);toast('삭제했어요')});break}
   case 'delx':{if(!canEdit())break;const o=D[COLL[v]].find(x=>x.id===id);if(!o)break;const nm=String(o.title||o.name||o.text||o.code||'').split('\n')[0].slice(0,20);ask(`${nm?`'${nm}'을(를) `:''}정말 삭제할까요?`,()=>{del(COLL[v],id);toast('삭제했어요')});break}
-  case 'settleall':ask('미정산 지출을 모두 정산 완료로 바꿀까요?',()=>{D.expenses.filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요')},'바꾸기');break;
+  case 'settleall':ask('미정산 지출을 모두 정산 완료로 바꿀까요?',()=>{realEx().filter(x=>!x.settled).forEach(x=>put('expenses',Object.assign({},x,{settled:true})));toast('정산 완료로 표시했어요')},'바꾸기');break;
   case 'deltrip':ask(`'${D.trip.title}' 여행 전체를 정말 삭제할까요? 일정·예약·정산 기록이 모두 지워져요.`,()=>{const gone=cur;closeSheet();delete metas[gone];update(ref(fdb,'v2'),{['meta/'+gone]:null,['data/'+gone]:null}).catch(onErr);ui.tab='home';openTrip(pickDefault());toast('여행을 삭제했어요')});break;
   case 'choose':{if(!canEdit())break;const i=D.items.find(x=>x.id===id);if(!i)break;
    D.items.filter(x=>x.date===i.date&&x.time===i.time).forEach(x=>{const st=x.id===id?'confirmed':'optional';if((x.status||'confirmed')!==st)put('items',Object.assign({},x,{status:st}))});toast('결정했어요');break}
@@ -731,6 +739,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'vclose':$('#viewer').hidden=true;$('#vimg').removeAttribute('src');break;
   case 'info':openSheet('info');break;
   case 'applink':copyText(location.origin+location.pathname.replace(/index\.html$/,''));break;
+  case 'booked':{const e=D.expenses.find(x=>x.id===id);if(!e)break;openSheet('expense',id);if(edit)edit.booking=1;const h=$('#sf .shead h3');if(h)h.textContent='예약 완료 · 정산에 넣기';const d=$('#f-date');if(d&&!d.value)d.value=today();break}
   case 'reload':location.reload();break;
   case 'fs':ui.fs=v;applyFs();saveUI();document.querySelectorAll('[data-act=fs]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
   case 'copy':copyText(b.dataset.c||'');break;
