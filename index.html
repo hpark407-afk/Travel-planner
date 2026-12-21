@@ -110,7 +110,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
 .empty{text-align:center;color:var(--sub);padding:30px 12px}
 .bar{height:10px;border-radius:99px;background:var(--sea2);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
-.ckr{display:flex;align-items:flex-start;gap:4px;border-top:1px solid var(--line);padding:4px 0}.ckr:first-child{border:0}
+.ckr{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:4px 0}.ckr:first-child{border:0}
 .ckb{flex:1;display:flex;gap:14px;align-items:flex-start;background:none;border:0;text-align:left;padding:10px 0;min-height:56px;cursor:pointer}
 .box{width:30px;height:30px;border-radius:9px;border:2px solid var(--sub);display:grid;place-items:center;flex:none;margin-top:1px}
 .done .box{background:var(--ok);border-color:var(--ok);color:#fff}.done .ct>span:first-child{text-decoration:line-through;color:var(--sub)}
@@ -570,7 +570,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21z2';
+const APP_VER='2026-12-21z3';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
