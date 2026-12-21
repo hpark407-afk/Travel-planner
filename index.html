@@ -395,7 +395,7 @@ function renderPlan(){const dl=days(),t=today();
  const U=units(its);const st=[];U.map(chosenOf).filter(Boolean).forEach(i=>(i.kind==='move'?[res(i.from,d),res(i.to,d)]:[itemRes(i)]).forEach(r=>{if(r&&(!st.length||st[st.length-1].q!==r.q))st.push(r)}));
  let o=`<div class="days" id="days">${dl.map((x,k)=>`<button type="button" data-act="day" data-v="${x}" aria-current="${x===d}"><b>${x==='none'?'미정':'Day '+(k+1)}</b><small>${x==='none'?'날짜 없음':fmtD(x)}</small></button>`).join('')}</div>`;
  o+=`<div class="card"><div class="top"><div><div class="lbl">${real?`Day ${n}${d===t?' · 오늘':''}`:'날짜를 정하지 않은 일정'}</div><div class="big">${fmtD(d)}</div></div>${real?`<button class="ed" type="button" data-act="daymemo" aria-label="이날 메모">${I('note')}</button>`:''}</div>${wxHtml(real?d:'')}${h?`<div class="sub">${I('bed')}${esc(h.name)}</div>`:''}${memo(dm)}<div class="row">${st.length>1?L(mRoute(st),'go','route',`하루 동선 (${Math.min(st.length,10)}곳)`):''}${h?L(mPlace(res(h.name)),'','bed','숙소 지도'):''}</div>${st.length>2?'<div class="hint">여러 곳을 잇는 동선은 구글맵 정책상 차량 기준으로 열려요. 대중교통은 각 이동 카드의 길찾기를 쓰세요.</div>':''}</div>`;
- o+=`<form id="qa" class="card"><div class="top" style="align-items:center"><label class="lbl" for="qi" style="margin:0">빠른 추가</label><button class="btn go" type="button" data-act="add" data-v="item" style="min-height:38px;padding:6px 13px;font-size:15px;border-radius:11px">${I('plus')}일정 추가</button></div><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
+ o+=`<h2>일정<button class="btn go" type="button" data-act="add" data-v="item">${I('plus')}일정 추가</button></h2><form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
   const st0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.from,d):itemRes(i)},en0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.to,d):itemRes(i)};
   const hop=(a,b,txt,em)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span><i>${em||'🚶'}</i>${txt||'길찾기'}<b>›</b></span></a>`:'';
@@ -569,7 +569,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21u';
+const APP_VER='2026-12-21v';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
