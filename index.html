@@ -78,8 +78,8 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .it{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px}
 .tm{font-size:19px;font-weight:750;padding-top:22px;text-align:right;letter-spacing:-.02em}
 .hop{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;text-decoration:none;color:var(--sea);margin:2px 0}
-.hop span:first-child{justify-self:end;width:2px;height:34px;margin-right:12px;background:repeating-linear-gradient(var(--sub) 0 4px,transparent 4px 8px)}
-.hop span:last-child{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.hop span:first-child{justify-self:end;width:2px;height:28px;margin-right:12px;background:repeating-linear-gradient(var(--sub) 0 4px,transparent 4px 8px)}
+.hop span:last-child{justify-self:start;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:650;min-height:32px;padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}.hop span:last-child svg{width:16px;height:16px}
 @media (prefers-color-scheme:dark){.hop{color:#f0a37f}}
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;max-width:520px;margin:auto;background:var(--acc);color:#fff;border:0;border-radius:16px;min-height:54px;font-size:17px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 :root{--z:.9}
@@ -100,8 +100,8 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .f input,.f select,.f textarea{max-width:100%}
 .stops{list-style:none;margin:0;padding:0}.stops li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.stops li:first-child{border:0}.stops .nm{font-weight:650}
 .xb{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0;font-size:16px}.xb .bar{margin:0;height:14px}.xb .bar i{background:var(--acc)}.xb b{font-weight:700;text-align:right;white-space:nowrap}
-.it .card{margin:6px 0}.it.move .card{background:var(--acc2);border-color:transparent}
-.route{display:flex;align-items:center;gap:6px 8px;flex-wrap:nowrap;overflow:hidden;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
+.it .card{margin:6px 0;padding:14px 16px}.it .row{margin-top:10px;gap:6px}.it .btn{min-height:38px;padding:6px 13px;font-size:15px;border-radius:11px;gap:5px}.it .btn svg{width:17px;height:17px}.it .btn.go{background:var(--card);color:var(--ink);border:1px solid var(--line)}.it .route{font-size:18px}.it .loc{font-size:15px;padding:2px 10px}.it.move .card{background:var(--acc2);border-color:transparent}
+.route{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:6px;line-height:1.35}.route .i{color:var(--acc)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
 .empty{text-align:center;color:var(--sub);padding:30px 12px}
 .bar{height:10px;border-radius:99px;background:var(--sea2);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
@@ -332,10 +332,10 @@ function itemInner(i,extra,inGroup){let body,btn='';const cn=cityName(i.cityId);
  const chips=`${i.status==='optional'&&(!inGroup||i.optLabel)?`<span class="chip opt">${esc(i.optLabel||'옵션')}</span> `:''}${cn?`<span class="chip">${esc(cn)}</span> `:''}`;
  if(i.kind==='move'){const a=res(i.from,i.date),b=res(i.to,i.date);
   body=`${chips}<span class="chip">${ML[i.mode]||'이동'}</span>${i.title?`<div class="t" style="margin-top:6px">${esc(i.title)}</div>`:''}<div class="route"><span>${esc(a?a.n:'출발지?')}</span>${I('arrow')}<span>${esc(b?b.n:'도착지?')}</span></div>`;
-  if(a&&b)btn=L(mDir(a,b,i.mode),'go','route','구글맵 길찾기');
+  if(a&&b)btn=L(mDir(a,b,i.mode),'go','route','길찾기');
  }else{const p=itemRes(i);
   body=`${chips?`<div style="margin-bottom:4px">${chips}</div>`:''}<div class="t">${esc(i.title||(p?p.n:''))}</div>${i.title&&i.place&&i.place!==i.title?`<div class="sub">${I('pin')}${esc(i.place)}</div>`:''}${locBtn(localOf(i,i.place||i.title),i.place||i.title)}`;
-  if(p)btn=L(mPlace(p),'','pin','지도 열기')}
+  if(p)btn=L(mPlace(p),'','pin','지도')}
  btn+=L(i.refUrl,'ghost','link',esc(i.refName||'참고'))+pdfBtn('item',i)+(extra||'');
  return `<div class="top"><div>${body}</div>${edBtn('item',i.id)}</div>${memo(i.memo||i.note)}${btn?`<div class="row">${btn}</div>`:''}`}
 const itemCard=i=>`<div class="it ${i.kind}"><div class="tm">${esc(i.time||'')}</div><div class="card">${itemInner(i)}</div></div>`;
@@ -393,10 +393,10 @@ function renderPlan(){const dl=days(),t=today();
  o+=`<form id="qa" class="card"><label class="lbl" for="qi">빠른 추가</label><div class="qa-r"><input id="qi" list="locs" autocomplete="off" enterkeyhint="done" placeholder="예: 10:20 공항 → 숙소"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div><div class="hint">시간은 앞에, '→' 또는 '->'로 이으면 길찾기 일정이 돼요. '숙소'라고 쓰면 그날 숙소로 연결돼요.</div></form>`;
  if(its.length){const H=D.hotels,wake=real?H.find(x=>x.inn<d&&d<=x.out):null,sleep=real?H.find(x=>x.inn<=d&&d<x.out):null;
   const st0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.from,d):itemRes(i)},en0=g=>{const i=chosenOf(g);return !i?null:i.kind==='move'?res(i.to,d):itemRes(i)};
-  const hop=(a,b,txt)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span>${I('route')}${txt||`${esc(a.n)} → ${esc(b.n)} 길찾기`}</span></a>`:'';
-  if(wake)o+=hop(res(wake.name),st0(U[0]),`숙소 → ${esc((st0(U[0])||{}).n||'')} 길찾기`);
+  const hop=(a,b,txt)=>a&&b&&a.q!==b.q?`<a class="hop" href="${esc(mDir(a,b,'transit'))}" target="_blank" rel="noopener"><span></span><span>${I('route')}${txt||'길찾기'}</span></a>`:'';
+  if(wake)o+=hop(res(wake.name),st0(U[0]),'숙소에서 길찾기');
   U.forEach((g,k)=>{if(k)o+=hop(en0(U[k-1]),st0(g));o+=g.length>1?groupCard(g):itemCard(g[0])});
-  if(sleep)o+=hop(en0(U[U.length-1]),res(sleep.name),'숙소로 돌아가는 길');
+  if(sleep)o+=hop(en0(U[U.length-1]),res(sleep.name),'숙소로 길찾기');
  }else o+='<div class="empty">이날 일정이 아직 없어요</div>';
  o+=`<div class="row"><button class="btn go wide" type="button" data-act="add" data-v="item">${I('plus')}일정 추가</button></div>`;
  return o}
@@ -474,7 +474,7 @@ function renderNotes(){const L=[...D.notes].sort((a,b)=>(b.at||0)-(a.at||0));
  ${L.length?L.map(n=>`<div class="card"><div class="top"><div class="lbl">${when(n.at)}</div>${edBtn('note',n.id)}</div><div class="note">${esc(n.text)}</div></div>`).join(''):'<div class="empty">아직 메모가 없어요</div>'}`+infoCard()}
 const TABS=[['home','홈','home'],['plan','일정','cal'],['book','예약','plane'],['place','장소','pin'],['check','체크','check'],['money','정산','wallet'],['memo','메모','note']];
 /* 한 줄로 보여야 하는 글씨: 넘치면 글자 크기를 줄여서 한 줄에 맞춤 (최소 60%) */
-const FIT='#ttl,.next .big2,.card .t,.route,.ap,.mini li span,.stops .nm,.kv dd,.tr span,.ex .t';
+const FIT='#ttl,.next .big2,.ap,.mini li span,.kv dd,.tr span';
 function fitOne(e){e.style.fontSize='';e.style.whiteSpace='nowrap';const w=e.clientWidth;if(!w)return;let sz=parseFloat(getComputedStyle(e).fontSize);const min=sz*(e.id==='ttl'?.7:.85);
  while(e.scrollWidth>w+1&&sz>min){sz-=1;e.style.fontSize=sz+'px'}if(e.scrollWidth>w+1)e.style.whiteSpace=''}
 function fitAll(){document.querySelectorAll(FIT).forEach(fitOne)}
@@ -551,7 +551,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21l';
+const APP_VER='2026-12-21m';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
