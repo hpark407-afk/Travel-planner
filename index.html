@@ -110,7 +110,7 @@ header,main,nav>div,.dpanel>*{zoom:var(--z)}
 .sub{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:550;margin-top:4px}
 .empty{text-align:center;color:var(--sub);padding:30px 12px}
 .bar{height:10px;border-radius:99px;background:var(--sea2);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
-.ckr{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:4px 0}.ckr:first-child{border:0}
+.ckr .acts{margin:0 -8px 0 0}.ckh{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:750;color:var(--sub);padding:14px 0 4px;border-top:1px solid var(--line)}.ckh:first-child{border:0;padding-top:2px}.ckh small{font-size:13px;font-weight:600}.ckh+.ckr{border:0}.ckr{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:4px 0}.ckr:first-child{border:0}
 .ckb{flex:1;display:flex;gap:14px;align-items:flex-start;background:none;border:0;text-align:left;padding:10px 0;min-height:56px;cursor:pointer}
 .box{width:30px;height:30px;border-radius:9px;border:2px solid var(--sub);display:grid;place-items:center;flex:none;margin-top:1px}
 .done .box{background:var(--ok);border-color:var(--ok);color:#fff}.done .ct>span:first-child{text-decoration:line-through;color:var(--sub)}
@@ -433,16 +433,21 @@ function renderPlaces(){const C=tripCities();const pc=new Map(D.places.map(p=>[p
  o+=list.length?list.filter(p=>p.name||p.url||p.q).map(p=>{const map=p.q||!p.url;return `<div class="card"><div class="top"><div>${p.cat?`<span class="chip">${esc(p.cat)}</span>`:''}<div class="t" style="margin-top:4px">${esc(p.name)}</div>${locBtn(localOf(p,p.name),p.name)}</div>${edBtn('place',p.id)}</div>${memo(p.memo)}<div class="row">${map?L(mPlace(res(p.name)),'go','pin','지도'):''}${L(p.url,map?'ghost':'go','link','링크 열기')}${map?`<button class="btn" type="button" data-act="addto" data-id="${esc(p.id)}">${I('cal')}일정에 넣기</button>`:''}</div></div>`}).join(''):'<div class="card empty">아직 저장한 장소가 없어요.</div>';
  return o}
 
-function renderCheck(){const g=GROUPS.includes(ui.cg)?ui.cg:'할 일';
- const all=D.checks.filter(c=>(c.group||'할 일')===g),sortC=a=>[...a].sort((x,y)=>(x.cat||'').localeCompare(y.cat||'')||(x.due||'9').localeCompare(y.due||'9')||(x.at||0)-(y.at||0));
+const ppl=()=>[...new Set([...D.trip.members,...D.checks.map(c=>c.who)].filter(Boolean))];
+function renderCheck(){const g=GROUPS.includes(ui.cg)?ui.cg:'할 일';const P=ppl();if(ui.cw&&ui.cw!=='-'&&!P.includes(ui.cw))ui.cw='';const w=ui.cw||'';
+ const inG=D.checks.filter(c=>(c.group||'할 일')===g);const all=inG.filter(c=>!w||(w==='-'?!c.who:c.who===w)),sortC=a=>[...a].sort((x,y)=>(x.cat||'').localeCompare(y.cat||'')||(x.due||'9').localeCompare(y.due||'9')||(x.at||0)-(y.at||0));
  const open=sortC(all.filter(c=>!c.done)),done=sortC(all.filter(c=>c.done));
  const cnt=x=>{const a=D.checks.filter(c=>(c.group||'할 일')===x);return `${a.filter(c=>c.done).length}/${a.length}`};
- const row=c=>`<div class="ckr${c.done?' done':''}"><button class="ckb" type="button" data-act="tog" data-id="${esc(c.id)}" aria-pressed="${!!c.done}"><span class="box">${c.done?I('tick'):''}</span><span class="ct"><span>${esc(c.text)}</span>${c.cat||c.who||c.due||c.memo?`<small>${[c.cat,c.who,c.due&&('~'+fmtD(c.due)),c.memo].filter(Boolean).map(esc).join(' · ')}</small>`:''}</span></button>${c.link&&isUrl(c.link)?`<a class="ed" href="${esc(c.link)}" target="_blank" rel="noopener" aria-label="링크">${I('link')}</a>`:''}${edBtn('check',c.id)}</div>`;
+ const row=c=>`<div class="ckr${c.done?' done':''}"><button class="ckb" type="button" data-act="tog" data-id="${esc(c.id)}" aria-pressed="${!!c.done}"><span class="box">${c.done?I('tick'):''}</span><span class="ct"><span>${esc(c.text)}</span>${c.cat||c.due||c.memo?`<small>${[c.cat,c.due&&('~'+fmtD(c.due)),c.memo].filter(Boolean).map(esc).join(' · ')}</small>`:''}</span></button>${c.link&&isUrl(c.link)?`<a class="ed" href="${esc(c.link)}" target="_blank" rel="noopener" aria-label="링크">${I('link')}</a>`:''}${edBtn('check',c.id)}</div>`;
  const pct=all.length?Math.round(done.length/all.length*100):0;
+ const pc=x=>{const a=inG.filter(c=>x==='-'?!c.who:c.who===x);return a.length?` · ${a.filter(c=>c.done).length}/${a.length}`:''};
+ const whoBar=`<div class="cats">${['',...(P.length?['-']:[]),...P].map(x=>`<button type="button" data-act="cw" data-v="${esc(x)}" aria-pressed="${w===x}">${x===''?'모두':x==='-'?'공용':esc(x)}${x?pc(x):''}</button>`).join('')}<button type="button" data-act="addp">＋ 사람</button></div>`;
+ const sec=(t,a)=>{const o=sortC(a.filter(c=>!c.done)),d=sortC(a.filter(c=>c.done));return a.length?`${t?`<div class="ckh">${t}<small>${d.length}/${a.length}</small></div>`:''}${o.map(row).join('')}${d.map(row).join('')}`:''};
+ const body=!all.length?'<div class="empty">아직 항목이 없어요</div>':(!w&&P.length)?[['공용',all.filter(c=>!c.who)],...P.map(x=>[esc(x),all.filter(c=>c.who===x)])].map(([t,a])=>sec(t,a)).join(''):sec('',all);
  return `<h2>체크리스트</h2><div class="cats">${GROUPS.map(x=>`<button type="button" data-act="cg" data-v="${x}" aria-pressed="${x===g}">${x==='할 일'?'출발 전 할 일':'준비물'} · ${cnt(x)}</button>`).join('')}</div>
- <div class="card"><div class="top"><div><div class="lbl">${g==='할 일'?'출발 전 할 일':'챙길 준비물'}</div><div class="big">${pct}%</div></div><span class="chip">${done.length}/${all.length} 완료</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
- <form id="ca" class="card"><label class="lbl" for="ci">${g} 추가</label><div class="qa-r"><input id="ci" autocomplete="off" enterkeyhint="done" placeholder="${g==='할 일'?'예: eSIM 구입':'예: 보조배터리'}"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div></form>
- <div class="card">${open.length||done.length?open.map(row).join('')+done.map(row).join(''):'<div class="empty">아직 항목이 없어요</div>'}</div>`}
+ ${whoBar}<div class="card"><div class="top"><div><div class="lbl">${g==='할 일'?'출발 전 할 일':'챙길 준비물'}${w?' · '+(w==='-'?'공용':esc(w)):''}</div><div class="big">${pct}%</div></div><span class="chip">${done.length}/${all.length} 완료</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+ <form id="ca" class="card"><label class="lbl" for="ci">${w&&w!=='-'?esc(w)+'의 ':w==='-'?'공용 ':''}${g} 추가</label><div class="qa-r"><input id="ci" autocomplete="off" enterkeyhint="done" placeholder="${g==='할 일'?'예: eSIM 구입':'예: 보조배터리'}"><button class="btn acc" type="submit" aria-label="추가">${I('plus')}</button></div></form>
+ <div class="card">${body}</div>`}
 
 function renderMoney(){const M=D.trip.members;
  if(M.length<2&&!D.expenses.length&&false)return `<div class="card empty" style="margin-top:20px">정산하려면 설정에서 일행 이름을 2명 이상 넣어 주세요.<div class="row" style="justify-content:center"><button class="btn go" type="button" data-act="settings">일행 입력</button></div></div>`;
@@ -570,7 +575,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21z3';
+const APP_VER='2026-12-21z4';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
@@ -631,12 +636,13 @@ function schema(type){const M=D.trip.members,rk=Object.keys(D.trip.rates);
  hotel:[['name','숙소 이름'],['local','현지어 이름 (선택)','text','예: 福容徠旅高雄'],['city','도시 (영문, 예: Kaohsiung)','text','날씨·시차·검색에 써요'],['mapUrl','구글맵 검색어 또는 링크 (선택)','text','비우면 이름으로 검색'],['addr','주소'],['inn','체크인','date'],['inTime','체크인 시간','time'],['out','체크아웃','date'],['outTime','체크아웃 시간','time'],['booking','예약번호'],['site','예약 사이트'],['guest','예약자'],['price','금액'],['phone','전화번호'],['url','예약 페이지 링크'],['pdf','예약 확인서 (PDF 또는 사진)','pdf'],['memo','메모','area']],
  place:[['paste','구글맵 공유 내용 붙여넣기 (선택)','area1','구글맵 앱 → 공유 → 복사한 내용'],['name','이름 (일정에서 부를 이름)'],['local','현지어 이름 (선택)','text','예: 六合夜市 — 현지인에게 보여 줄 때 써요'],['q','구글맵 검색어 또는 링크 (선택)','text','비우면 이름으로 검색'],['url','참고 링크 (블로그·예약 등, 선택)'],['cat','분류','seg',CATS.map(c=>[c,c])],['city','도시','seg',[['','자동'],...tripCities().map(c=>[c,cityLabel(c)])]],['memo','메모','area']],
  item:[['date','날짜','day'],['time','시간','time'],['kind','종류','seg',[['place','장소 방문'],['move','이동 A → B']]],['title','제목 (선택)'],['local','현지어 이름 (선택)'],['place','장소 (이동이면 "A → B"로 써도 돼요)','loc'],['q','구글맵 링크 (선택)'],['from','출발지','loc'],['to','도착지','loc'],['mode','이동 수단','seg',MODES],['status','확정 여부','seg',[['confirmed','확정'],['optional','옵션·미정']]],['refUrl','참고 링크 (선택)'],['pdf','첨부 (PDF 또는 사진)','pdf'],['memo','메모','area']],
- check:[['text','내용'],['group','분류','seg',GROUPS.map(g=>[g,g])],['cat','소분류 (선택)','text','예: 서류, 의류'],['who','담당','sel',[['','정하지 않음'],...M.map(m=>[m,m])]],['due','기한','date'],['link','관련 링크'],['memo','메모','area']],
+ check:[['text','내용'],['group','분류','seg',GROUPS.map(g=>[g,g])],['cat','소분류 (선택)','text','예: 서류, 의류'],['who','누구 거 / 담당','sel',[['','공용 · 정하지 않음'],...ppl().map(m=>[m,m])]],['due','기한','date'],['link','관련 링크'],['memo','메모','area']],
  plan:[['title','예약할 것','text','예: 로마-나폴리 열차'],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','이용일','date'],['due','언제까지 예약','date'],['amount','예상 금액 (선택)','num'],['cur','통화','seg',curs],['memo','메모','area','예: 08:40 후보 · 출발 3주 전 확인']],
  expense:[['title','내용','text','예: 야시장 저녁'],['amount','금액','num'],['cur','통화','seg',curs],['payer','결제한 사람','seg',M.map(m=>[m,m])],['split','나눌 사람','multi',M],['cat','분류','seg',XCATS.map(c=>[c,c])],['date','날짜','date'],['settled','정산 완료','bool'],['memo','메모','area']],
  trip:[['title','여행 이름'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','주로 쓰는 현지 통화','text','예: TWD, JPY, EUR'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44, DKK 201']],
  newtrip:[['title','여행 이름','text','예: 가오슝 3박 4일'],['start','시작일','date'],['end','종료일','date'],['area','여행 지역 (구글맵 검색 기준)','text','예: 대만 가오슝'],['members','일행 (쉼표로 구분)','text','예: 나, 민지, 준호'],['cur','현지 통화','text','예: TWD'],['rates','환율 (1단위 = 몇 원)','text','예: TWD 44'],['template','기본 체크리스트 넣기 (여권, eSIM, 보험 등)','bool']],
  daymemo:[['memo','이날 메모','area']],
+ person:[['name','이름','text','예: 희경, 아빠']],
  info:[['insName','여행자보험 회사'],['insPhone','보험 긴급 연락처','text','예: +82-2-1234-5678'],['policy','증권번호'],['etcPhone','병원·기타 연락처'],['notes','기타 메모 (현지 긴급번호 등)','area']],
  note:[['text','메모','area']]
  })[type]}
@@ -668,9 +674,9 @@ function normTime(v){v=String(v||'').trim();if(!v)return '';let h,m;const c=v.ma
  return h<24&&m<60?pad(h)+':'+pad(m):null}
 $('#sf').addEventListener('focusout',e=>{const t=e.target;if(!t.matches||!t.matches('[data-time]'))return;const n=normTime(t.value);if(n!==null)t.value=n});
 function openSheet(type,id,preset){if(type!=='newtrip'&&!canEdit())return;sheetMode='form';
- let obj=type==='trip'?D.trip:type==='info'?(D.info||{}):type==='daymemo'?{memo:D.dayMemos[ui.day]||''}:type==='newtrip'?Object.assign({},preset):id?D[COLL[type]].find(x=>x.id===id):Object.assign({},preset||{});if(!obj)return;
+ let obj=type==='trip'?D.trip:type==='info'?(D.info||{}):type==='daymemo'?{memo:D.dayMemos[ui.day]||''}:type==='person'?{name:''}:type==='newtrip'?Object.assign({},preset):id?D[COLL[type]].find(x=>x.id===id):Object.assign({},preset||{});if(!obj)return;
  edit={type,id,obj};
- const nm={transit:'현지 교통',flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',plan:'예약할 것',info:'비상 정보',note:'메모',daymemo:fmtD(ui.day)+' 메모'}[type];
+ const nm={person:'사람',transit:'현지 교통',flight:'항공편',hotel:'숙소',place:'장소',item:'일정',check:'체크 항목',expense:'지출',trip:'여행 정보',newtrip:'새 여행',plan:'예약할 것',info:'비상 정보',note:'메모',daymemo:fmtD(ui.day)+' 메모'}[type];
  const val=f=>f[0]==='rates'?ratesText(obj.rates):obj[f[0]]??'';
  let h=`<div class="shead"><h3>${nm}${['trip','newtrip','daymemo','info'].includes(type)?'':id?' 수정':' 추가'}</h3><div class="sbtn">${id?`<button class="ed rm" type="button" data-act="del" aria-label="삭제">${I('trash')}</button>`:''}<button class="ed" type="button" data-act="close" aria-label="닫기">${I('x')}</button><button class="btn go sm" type="submit">${type==='newtrip'?'만들기':'저장'}</button></div></div>`+schema(type).map(f=>field(f,val(f))).join('');
  if(type==='place')h+=`<div class="row" style="margin-top:0"><a class="btn ghost" id="peek" target="_blank" rel="noopener" href="${esc(mPlace({q:obj.q||obj.name||'',n:obj.name||''}))}">${I('search')}구글맵에서 확인</a></div>`;
@@ -702,6 +708,7 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();if(!edit)return;
   closeSheet();metas[nid]=upd['meta/'+nid];update(ref(fdb,'v2'),upd).catch(onErr);ui.tab='home';openTrip(nid);return toast('새 여행을 만들었어요')}
  if(!canEdit())return;
  if(type==='info'){D.info=o;set(R(`data/${cur}/info`),clean(o)).catch(onErr);closeSheet();touch();return toast('저장했어요')}
+ if(type==='person'){const n=(o.name||'').trim();if(!n)return toast('이름을 적어 주세요');if(!D.trip.members.includes(n)){D.trip=normTrip(Object.assign({},D.trip,{members:[...D.trip.members,n]}));putTrip()}ui.cw=n;closeSheet();render();return toast(`'${n}' 추가했어요`)}
  if(type==='daymemo'){const v=o.memo;D.dayMemos[ui.day]=v;(v?set(R(`data/${cur}/dayMemos/${ui.day}`),v):remove(R(`data/${cur}/dayMemos/${ui.day}`))).catch(onErr);closeSheet();touch();return}
  if(type==='item'&&o.kind!=='move'){const mv=(o.place||'').split(/\s*(?:→|->|=>)\s*/);if(mv.length===2&&mv[0]&&mv[1]){o.kind='move';o.from=mv[0];o.to=mv[1];o.mode=o.mode||'transit'}}
  if(type==='item'){if(o.kind==='move'){o.place='';o.q='';if(!o.from&&!o.to)return toast('출발지·도착지를 입력해 주세요')}else{o.from=o.to='';if(!o.place&&!o.title)return toast('장소나 제목을 입력해 주세요')}ui.day=o.date||'none'}
@@ -725,7 +732,7 @@ document.addEventListener('submit',e=>{const id=e.target.id;if(!['qa','pa','ca']
  const inp=e.target.querySelector('input'),v=inp.value.trim();if(!v){notice(id==='qa'?'빠른 추가 내용을 입력해 주세요\n예: 10:20 공항 → 숙소':id==='pa'?'장소 이름을 입력해 주세요':'항목 내용을 입력해 주세요',()=>inp.focus());return}inp.value='';
  if(id==='qa'){if(quickItem(v,ui.day))toast('추가했어요')}
  else if(id==='pa'){const p=parseShare(v);if(!p.name){openSheet('place',null,{q:p.q,cat:'관광'});return}put('places',{id:uid(),name:p.name,q:p.q,cat:'관광',memo:'',at:Date.now()});toast(`'${p.name}' 추가했어요`)}
- else{put('checks',{id:uid(),text:v,group:ui.cg,done:false,who:'',due:'',memo:'',at:Date.now()});toast('추가했어요')}});
+ else{put('checks',{id:uid(),text:v,group:ui.cg,done:false,who:ui.cw&&ui.cw!=='-'?ui.cw:'',due:'',memo:'',at:Date.now()});toast('추가했어요')}});
 
 function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(()=>toast('복사했어요'),()=>fallback(s));else fallback(s)}
 function fallback(s){const t=$('#imp');if(t){t.value=s;t.select();toast('선택된 내용을 직접 복사해 주세요')}else toast('복사하지 못했어요')}
@@ -745,6 +752,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case 'top':scrollTo({top:0,behavior:'smooth'});break;
   case 'pcity':ui.pcity=v;ui.cat='';render();break;
   case 'cg':ui.cg=v;render();break;
+  case 'cw':ui.cw=v;render();break;
+  case 'addp':openSheet('person');break;
   case 'xc':ui.xc=v;render();break;
   case 'trips':$('#dw').innerHTML=tripsSheet();$('#drawer').hidden=false;break;
   case 'dclose':$('#drawer').hidden=true;break;
