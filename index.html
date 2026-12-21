@@ -45,7 +45,7 @@ h2{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:28px 4px 6px;disp
 .memo{color:var(--sub);font-size:16px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.top>div:first-child{flex:1}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.btn{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 16px;border-radius:14px;border:0;background:var(--sea2);color:var(--ink);font-weight:650;font-size:16px;text-decoration:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:48px;max-width:100%;padding:10px 16px;border-radius:14px;border:0;background:var(--sea2);color:var(--ink);font-weight:650;font-size:16px;text-decoration:none;cursor:pointer}
 .btn.go{background:var(--sea);color:#fff}.btn.acc{background:var(--acc);color:#fff}
 .btn.ghost{background:transparent;border:1px solid var(--line)}.btn.wide{width:100%;justify-content:center}
 .chip{display:inline-block;padding:3px 11px;border-radius:99px;background:var(--sea2);font-size:14px;font-weight:650;white-space:nowrap}
@@ -293,7 +293,7 @@ function parseShare(s){s=String(s||'').trim();const m=s.match(/https?:\/\/[^\s"'
 const L=(href,cls,icon,txt)=>isUrl(href)?`<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${I(icon)}${txt}</a>`:'';
 const edBtn=(t,id)=>`<span class="acts"><button class="ed" type="button" data-act="edit" data-v="${t}" data-id="${esc(id)}" aria-label="수정">${I('edit')}</button><button class="ed rm" type="button" data-act="delx" data-v="${t}" data-id="${esc(id)}" aria-label="삭제">${I('trash')}</button></span>`;
 const memo=m=>m?`<div class="memo">${esc(m)}</div>`:'';
-const pdfBtn=(t,o,lab)=>o.pdfData?`<button class="btn ${lab?'acc':'ghost'}" type="button" data-act="pdf" data-v="${t}" data-id="${esc(o.id)}">${I('doc')}${esc(lab||o.pdfName||(String(o.pdfData).startsWith('data:image')?'사진':'PDF'))}</button>`:'';
+const pdfBtn=(t,o,lab)=>o.pdfData?`<button class="btn ${lab?'acc':'ghost'}" type="button" data-act="pdf" data-v="${t}" data-id="${esc(o.id)}">${I('doc')}${esc(lab||(String(o.pdfData).startsWith('data:image')?'사진':'PDF'))}</button>`:'';
 function kv(list){const x=list.filter(e=>e[1]);if(!x.length)return '';return `<dl class="kv">${x.map(([l,v,c])=>`<div><dt>${l}</dt><dd>${esc(v)}${c?`<button class="cp" type="button" data-act="copy" data-c="${esc(v)}" aria-label="${l} 복사">${I('copy')}</button>`:''}</dd></div>`).join('')}</dl>`}
 const cityName=id=>{const c=D.trip.cities.find(x=>x.id===id);return c?c.city:''};
 
@@ -570,7 +570,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21r';
+const APP_VER='2026-12-21s';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
