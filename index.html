@@ -233,10 +233,10 @@ function ctx(date){const d=date&&date!=='none'?date:'';const h=d?hotelOn(d):null
 /* ── 날씨 (Open-Meteo, 키 없음) : 그날 묵는 도시의 16일 예보 ── */
 const WMO=c=>c===0?['☀️','맑음']:c<=2?['🌤️','구름 조금']:c===3?['☁️','흐림']:c<=48?['☁️','안개']:c<=57?['🌦️','이슬비']:c<=67?['🌧️','비']:c<=77?['🌨️','눈']:c<=82?['🌦️','소나기']:c<=86?['🌨️','눈']:['⛈️','뇌우'];
 let WX=store.get('tp5-wx2')||{};const wxBusy={};
-async function geo(city0){const city=CITY_EN[nk(city0)]||CITY_EN[city0]||city0;const c=store.get('tp5-geo')||{};if(c[city]&&c[city].tz)return c[city];
+async function geo(city0){const city=CITY_EN[nk(city0)]||CITY_EN[city0]||city0;const c=store.get('tp5-geo')||{};if(c[city]&&c[city].tz&&c[city].cc!==undefined)return c[city];
  for(const n of [city,...city.split(/\s+/).reverse()].filter((x,i,a)=>x&&a.indexOf(x)===i)){for(const lang of ['ko','en']){try{
   const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language='+lang+'&name='+enc(n));const j=await r.json();const g=j.results&&j.results[0];
-  if(g){const v={lat:g.latitude,lon:g.longitude,name:g.name,tz:g.timezone||''};c[city]=v;store.set('tp5-geo',c);return v}}catch(e){}}}return null}
+  if(g){const v={lat:g.latitude,lon:g.longitude,name:g.name,tz:g.timezone||'',cc:g.country_code||''};c[city]=v;store.set('tp5-geo',c);return v}}catch(e){}}}return null}
 const wxStale=w=>!w||Date.now()-w.at>(w.err==='net'?6e5:w.err?864e5:108e5);
 async function loadWx(city){if(wxBusy[city]||!wxStale(WX[city]))return;wxBusy[city]=1;
  try{const g=await geo(city);if(!g){WX[city]={err:'nf',at:Date.now()};return}
@@ -259,13 +259,14 @@ function wxHtml(date){if(!date||date==='none')return '';const city=ctx(date);if(
 const geoBusy={};
 function wall(tz,now){const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now).forEach(x=>p[x.type]=x.value);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)}
 const hhmm=(tz,now)=>new Intl.DateTimeFormat('ko-KR',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+const flag=cc=>/^[A-Z]{2}$/i.test(cc||'')?String.fromCodePoint(...[...cc.toUpperCase()].map(ch=>127397+ch.charCodeAt(0)))+' ':'';
 function clock(){const el=$('#clk');const has=!!cur&&!!metas[cur];const t=today(),tr=D.trip;
  const city=has?ctx(tr.start&&t>=tr.start&&t<=tr.end?t:(tr.start||t)):'';if(!city){el.hidden=true;return}
  const g=(store.get('tp5-geo')||{})[CITY_EN[city]||city];
- if(!g||!g.tz){el.hidden=true;if(!geoBusy[city]){geoBusy[city]=1;geo(city).then(v=>{if(v&&v.tz)clock()})}return}
+ if(!g||!g.tz||g.cc===undefined){el.hidden=true;if(!geoBusy[city]){geoBusy[city]=1;geo(city).then(v=>{if(v&&v.tz)clock()})}return}
  try{const now=new Date(),diff=Math.round((wall(g.tz,now)-wall('Asia/Seoul',now))/60000),a=Math.abs(diff),h=Math.floor(a/60),m=a%60;
   const gap=diff===0?'시차 없음':`서울보다 ${h?h+'시간':''}${m?` ${m}분`:''} ${diff<0?'느려요':'빨라요'}`;
-  el.innerHTML=`<span>${esc(city)} <b>${hhmm(g.tz,now)}</b></span><span>서울 <b>${hhmm('Asia/Seoul',now)}</b></span><small>${gap}</small>`;el.hidden=false}catch(e){el.hidden=true}}
+  el.innerHTML=`<span>${flag(g.cc)}${esc(city)} <b>${hhmm(g.tz,now)}</b></span><span>${flag('KR')}Seoul <b>${hhmm('Asia/Seoul',now)}</b></span><small>${gap}</small>`;el.hidden=false}catch(e){el.hidden=true}}
 setInterval(clock,30000);
 const withCtx=(q,date)=>{if(!q||isUrl(q))return q;const c=ctx(date);return c&&!q.includes(c)?q+' '+c:q};
 function res(label,date){const t=String(label||'').trim();if(!t)return null;
@@ -535,7 +536,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21e';
+const APP_VER='2026-12-21f';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
