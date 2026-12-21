@@ -416,31 +416,33 @@ function dayStops(d){const U=units(sorted().filter(i=>dk(i)===d)),out=[],H=D.hot
 const km=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 function mapSection(d){const st=dayStops(d);if(!st.length)return '<div class="card empty">이날 일정이 아직 없어요</div>';
  const pts=st.map(s=>D.geo[s.k]).filter(g=>g&&g.lat!=null).map(g=>[g.lat,g.lon]);let dist=0;for(let i=1;i<pts.length;i++)dist+=km(pts[i-1],pts[i]);
- st.forEach(x=>{if(!D.geo[x.k])wantGeo(x,d)});setTimeout(()=>initDayMap(d),0);
+ st.forEach(x=>{if(!geoOk(D.geo[x.k]))wantGeo(x,d)});setTimeout(()=>initDayMap(d),0);
  return `<div class="card mapc"><div id="map" aria-label="동선 지도"></div></div>
  <div class="hint" style="margin:4px 6px">${pts.length>1?`직선거리 합 약 ${dist<10?dist.toFixed(1):Math.round(dist)}km · `:''}핀을 길게 눌러 끌면 위치를 고칠 수 있어요</div>
- <div class="card"><ul class="stops">${st.map(s=>{const g=D.geo[s.k],ok=g&&g.lat!=null,miss=g&&g.miss;
-  return `<li><span class="no${s.hotel?' h':''}${ok?'':' x'}">${s.no}</span><span class="nm">${esc(s.n)}<small>${s.t?esc(s.t)+' · ':''}${ok?(g.src==='user'?'직접 지정한 위치':'자동으로 찾은 위치'):miss?'위치를 못 찾았어요':'위치 찾는 중…'}</small></span>${ok?`<button class="ed" type="button" data-act="mfocus" data-v="${esc(s.k)}" aria-label="지도에서 보기">${I('pin')}</button>`:`<button class="btn ghost" type="button" data-act="mpick" data-v="${esc(s.k)}" style="min-height:40px;padding:6px 12px">지도에 찍기</button>`}</li>`}).join('')}</ul>
+ <div class="card"><ul class="stops">${st.map(s=>{const g=D.geo[s.k],ok=g&&g.lat!=null,miss=g&&g.miss&&g.v===GEOV;
+  return `<li><span class="no${s.hotel?' h':''}${ok?'':' x'}">${s.no}</span><span class="nm">${esc(s.n)}<small>${s.t?esc(s.t)+' · ':''}${ok?(g.src==='user'?'직접 지정한 위치':'자동으로 찾은 위치'):miss?'위치를 못 찾았어요 · 지도에 직접 찍어 주세요':'위치 찾는 중…'}</small></span>${ok?`<button class="ed" type="button" data-act="mfocus" data-v="${esc(s.k)}" aria-label="지도에서 보기">${I('pin')}</button>`:`<button class="btn ghost" type="button" data-act="mpick" data-v="${esc(s.k)}" style="min-height:40px;padding:6px 12px">지도에 찍기</button>`}</li>`}).join('')}</ul>
  <div class="row">${L(mRoute(st.filter(s=>!s.hotel||st.length<3)),'go','route','구글맵으로 동선 열기')}</div></div>`}
 let LLP=null,MAP=null,pickKey=null;const mapViews={},geoTried={},geoQ=[];let geoRun=false;
 function leaflet(){if(window.L)return Promise.resolve(window.L);if(LLP)return LLP;LLP=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=()=>ok(window.L);sc.onerror=()=>{LLP=null;no()};document.head.appendChild(sc);setTimeout(()=>{if(!window.L){LLP=null;no()}},15000)});return LLP}
 const urlLL=q=>{const m=/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(q||'')||/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(q||'');return m?{lat:+m[1],lon:+m[2],src:'link'}:null};
 async function nomi(q,city){let vb='';try{const g=city&&await geo(city);if(g)vb=`&viewbox=${g.lon-0.7},${g.lat+0.7},${g.lon+0.7},${g.lat-0.7}&bounded=1`}catch(e){}
  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ko&q='+enc(q)+vb);const j=await r.json();return j&&j[0]?{lat:+j[0].lat,lon:+j[0].lon,src:'osm'}:null}
-function wantGeo(s,d){if(D.geo[s.k]||geoTried[s.k])return;geoTried[s.k]=1;geoQ.push({s,d,trip:cur});runGeo()}
+const GEOV=2;const geoOk=g=>g&&(g.lat!=null||(g.miss&&g.v===GEOV));
+function wantGeo(s,d){if(geoOk(D.geo[s.k])||geoTried[s.k])return;geoTried[s.k]=1;geoQ.push({s,d,trip:cur});runGeo()}
 async function runGeo(){if(geoRun)return;geoRun=true;
  while(geoQ.length){const{s,d,trip}=geoQ.shift();if(trip!==cur)continue;let hit=urlLL(s.q);
-  if(!hit){const city=ctx(d),loc=localOf(null,s.n),plain=isUrl(s.q)?'':s.q;
-   const c=[loc,plain,s.n&&city?s.n+' '+city:'',s.n].filter((x,i,a)=>x&&a.indexOf(x)===i);
+  if(!hit){const city=ctx(d),plain=isUrl(s.q)?'':s.q,h=D.hotels.find(x=>x.name===s.n),pl=D.places.find(x=>x.name===s.n);
+   const loc=(h&&h.local)||localOf(pl,s.n),ad=h&&h.addr?String(h.addr).split(' · ').slice(-1)[0]:'',pq=pl&&pl.q&&!isUrl(pl.q)?pl.q:'',hq0=h&&(h.mapUrl||h.q)&&!isUrl(h.mapUrl||h.q)?(h.mapUrl||h.q):'';
+   const c=[loc,ad,h&&h.addr,pq,hq0,plain,s.n&&city?s.n+' '+city:'',s.n].filter((x,i,a)=>x&&a.indexOf(x)===i);
    for(const q of c){try{hit=await nomi(q,city)}catch(e){}await new Promise(r=>setTimeout(r,1100));if(hit)break}}
-  if(trip===cur)set(R(`data/${trip}/geo/${s.k}`),hit||{miss:1,at:Date.now()}).catch(()=>{})}
+  if(trip===cur)set(R(`data/${trip}/geo/${s.k}`),hit||{miss:1,v:GEOV,at:Date.now()}).catch(()=>{})}
  geoRun=false}
 async function initDayMap(d){const el=$('#map');if(!el||el._done)return;el._done=1;let L;try{L=await leaflet()}catch(e){el.innerHTML='<div class="empty">지도를 불러오지 못했어요</div>';return}
  if(!document.body.contains(el))return;if(MAP){try{MAP.remove()}catch(e){}MAP=null}
  const st=dayStops(d),vk=cur+'|'+d;MAP=L.map(el,{zoomControl:true});
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP);
  const pts=[];st.forEach(s=>{const g=D.geo[s.k];if(g&&g.lat!=null){const m=L.marker([g.lat,g.lon],{draggable:true,icon:L.divIcon({className:'pin'+(s.hotel?' h':''),html:s.no,iconSize:[30,30]})}).addTo(MAP).bindTooltip(s.n);
-   m.on('dragend',e=>{const p=e.target.getLatLng();set(R(`data/${cur}/geo/${s.k}`),{lat:p.lat,lon:p.lng,src:'user'}).catch(onErr);toast('위치를 옮겼어요')});pts.push([g.lat,g.lon])}else wantGeo(s,d)});
+   m.on('dragend',e=>{const p=e.target.getLatLng();set(R(`data/${cur}/geo/${s.k}`),{lat:p.lat,lon:p.lng,src:'user'}).catch(onErr);toast('위치를 옮겼어요')});pts.push([g.lat,g.lon])}else if(!geoOk(g))wantGeo(s,d)});
  if(pts.length>1)L.polyline(pts,{color:'#e8542a',weight:4,opacity:.85}).addTo(MAP);
  const v=mapViews[vk];if(v)MAP.setView(v.c,v.z);else if(pts.length)MAP.fitBounds(pts,{padding:[36,36],maxZoom:16});else{MAP.setView([37.56,126.97],4);const g=await geo(ctx(d)).catch(()=>null);if(g&&MAP)MAP.setView([g.lat,g.lon],12)}
  MAP.on('moveend',()=>{if(MAP)mapViews[vk]={c:MAP.getCenter(),z:MAP.getZoom()}});
@@ -560,7 +562,7 @@ async function migrate(){if(migrating)return;migrating=true;
   toast(`'${meta.title}' 기록을 가져왔어요`);
  }catch(e){migrating=false;onErr(e)}}
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-21a';
+const APP_VER='2026-12-21b';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
