@@ -477,7 +477,7 @@ function renderMoney(){const M=D.trip.members;
 function tripsSheet(){const t=today();const L=Object.entries(metas).map(([id,m])=>Object.assign(normTrip(m),{id}));
  const up=L.filter(m=>!m.end||m.end>=t).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9')),pa=L.filter(m=>m.end&&m.end<t).sort((a,b)=>b.end.localeCompare(a.end));
  const card=m=>{const s=m.summary||{},n=nights(m.start,m.end);let tag='';if(m.start&&m.start>t)tag=`D-${Math.round((pd(m.start)-pd(t))/864e5)}`;else if(m.end&&m.end>=t)tag='여행 중';
-  return `<button class="card trip" type="button" data-act="pick" data-id="${esc(m.id)}" aria-current="${m.id===cur}"><div class="top"><div><div class="t">${m.lock?'🔒 ':''}${esc(m.title)}</div><div class="lbl">${m.start?`${fmtY(m.start)} – ${fmtY(m.end)}${n?` · ${n}박`:''}`:'날짜 미정'}</div></div>${tag?`<span class="chip">${tag}</span>`:''}</div>${m.cities.length?`<div class="memo">${esc(m.cities.map(c=>c.city).filter(Boolean).join(' · '))}</div>`:''}${s.spent||s.places||s.items?`<div class="memo">${[s.spent?'지출 '+won(s.spent):'',s.items?'일정 '+s.items+'개':'',s.places?'장소 '+s.places+'곳':''].filter(Boolean).join(' · ')}</div>`:''}</button>`};
+  return `<button class="card trip" type="button" data-act="pick" data-id="${esc(m.id)}" aria-current="${m.id===cur}"><div class="top"><div><div class="t">${m.lock?'🔒 ':''}${esc(m.title)}</div><div class="lbl">${m.start?`${fmtY(m.start)} – ${fmtY(m.end)}${n?` · ${n}박`:''}`:'날짜 미정'}</div></div>${tag?`<span class="chip">${tag}</span>`:''}</div>${m.cities.length?`<div class="memo">${esc(m.cities.map(c=>c.city).filter(Boolean).join(' · '))}</div>`:''}</button>`};
  return `<div class="dhead"><h3>여행 목록</h3><button class="ed" type="button" data-act="dclose" aria-label="닫기" style="margin:0"><svg viewBox="0 0 24 24" class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="row" style="margin-top:6px"><button class="btn go wide" type="button" data-act="newtrip">${I('plus')}새 여행 만들기</button></div>${up.length?`<div class="lbl" style="margin-top:14px">다가오는 여행</div>${up.map(card).join('')}`:''}${pa.length?`<div class="lbl" style="margin-top:18px">지난 여행</div>${pa.map(card).join('')}`:''}${!L.length?'<div class="empty">아직 여행이 없어요</div>':''}${fsRow()}
 `}
 
@@ -581,7 +581,7 @@ async function migrate(){if(migrating)return;migrating=true;
  }catch(e){migrating=false;onErr(e)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ── 새 버전 알림 ── */
-const APP_VER='2026-12-22a';
+const APP_VER='2026-12-22b';
 async function checkVer(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_VER)$('#upd').hidden=false}catch(e){}}
 checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 /* ── 저장소 seeds/ 폴더의 여행을 한 번만 추가 ── */
